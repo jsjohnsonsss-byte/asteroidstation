@@ -1,0 +1,31 @@
+name: Auto Unzip Project
+
+on:
+  push:
+    paths:
+      - '*.zip' # Срабатывает только при загрузке .zip архива в корень
+
+permissions:
+  contents: write # Дает скрипту право изменять файлы в репозитории
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачиваем репозиторий
+        uses: actions/checkout@v4
+
+      - name: Распаковываем и чистим
+        run: |
+          for file in *.zip; do
+            unzip -o "$file" -d .
+            rm "$file"
+          done
+
+      - name: Сохраняем файлы в ветку
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add -A
+          git commit -m "Автораспаковка архива" || exit 0
+          git push
