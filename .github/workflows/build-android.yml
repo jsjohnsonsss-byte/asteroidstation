@@ -37,9 +37,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
@@ -49,11 +46,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          
           echo "Target: $BUILD_KIND" > build-report.txt
           echo "Application: com.velnora.asteroidstation" >> build-report.txt
           echo "Version: 1.0.0 (1)" >> build-report.txt
           echo "AGP 8.13.2 / Gradle 8.13 / JDK 17 / SDK 36" >> build-report.txt
           cat build-report.txt
+          
           yes | sdkmanager "platforms;android-36" "build-tools;35.0.0" > /dev/null
           java -version
           gradle --version
