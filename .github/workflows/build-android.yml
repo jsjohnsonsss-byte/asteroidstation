@@ -56,7 +56,8 @@ jobs:
           echo "AGP 8.13.2 / Gradle 8.13 / JDK 17 / SDK 36" >> build-report.txt
           cat build-report.txt
           
-          yes | sdkmanager "platforms;android-36" "build-tools;35.0.0" > /dev/null
+          (yes || true) | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-36" "build-tools;35.0.0"
           java -version
           gradle --version
 
