@@ -3,10 +3,10 @@ name: Auto Unzip Project
 on:
   push:
     paths:
-      - '*.zip' # Срабатывает только при загрузке .zip архива в корень
+      - '*.zip'
 
 permissions:
-  contents: write # Дает скрипту право изменять файлы в репозитории
+  contents: write
 
 jobs:
   unzip:
@@ -15,10 +15,10 @@ jobs:
       - name: Скачиваем репозиторий
         uses: actions/checkout@v4
 
-      - name: Распаковываем и чистим
+      - name: Распаковываем без .github и чистим
         run: |
           for file in *.zip; do
-            unzip -o "$file" -d .
+            unzip -o "$file" -x ".github/*" "*/.github/*" -d .
             rm "$file"
           done
 
