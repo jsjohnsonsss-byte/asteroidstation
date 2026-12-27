@@ -1,5 +1,10 @@
 name: Android build
+
 on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '*.zip'
   workflow_dispatch:
     inputs:
       kind:
@@ -11,40 +16,50 @@ on:
           - debug-apk
           - release-apk
           - release-aab
+
 permissions:
   contents: read
+
 jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      BUILD_KIND: ${{ inputs.kind || 'debug-apk' }}
+
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
           cache-disabled: true
+
       - name: Android SDK and metadata
         shell: bash
-        env:
-          RF_KIND: ${{ inputs.kind }}
         run: |
           set -euo pipefail
-          echo "Target: $RF_KIND" > build-report.txt
+          echo "Target: $BUILD_KIND" > build-report.txt
           echo "Application: com.velnora.asteroidstation" >> build-report.txt
           echo "Version: 1.0.0 (1)" >> build-report.txt
           echo "AGP 8.13.2 / Gradle 8.13 / JDK 17 / SDK 36" >> build-report.txt
           cat build-report.txt
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          yes | sdkmanager "platforms;android-36" "build-tools;35.0.0" > /dev/null
           java -version
           gradle --version
+
       - name: Debug APK
-        if: inputs.kind == 'debug-apk'
+        if: env.BUILD_KIND == 'debug-apk'
         shell: bash
         run: |
           set -euo pipefail
@@ -52,11 +67,11 @@ jobs:
           gradle --no-daemon :app:assembleDebug
           test -s app/build/outputs/apk/debug/app-debug.apk
           echo "RF_RESULT=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+
       - name: Signed release
-        if: inputs.kind == 'release-apk' || inputs.kind == 'release-aab'
+        if: env.BUILD_KIND == 'release-apk' || env.BUILD_KIND == 'release-aab'
         shell: bash
         env:
-          RF_KIND: ${{ inputs.kind }}
           RF_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -74,7 +89,7 @@ jobs:
           printf '%s' "$RF_B64" | base64 --decode > "$RF_STORE"
           unset RF_B64
           test -s "$RF_STORE"
-          if [ "$RF_KIND" = "release-apk" ]; then
+          if [ "$BUILD_KIND" = "release-apk" ]; then
             gradle --no-daemon :app:assembleRelease
             FILE="app/build/outputs/apk/release/app-release.apk"
             test -s "$FILE"
@@ -87,6 +102,7 @@ jobs:
             unzip -Z1 "$FILE" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$' > /dev/null
           fi
           echo "RF_RESULT=$FILE" >> "$GITHUB_ENV"
+
       - name: Verify output
         shell: bash
         run: |
@@ -95,12 +111,14 @@ jobs:
           test -s "$RF_RESULT"
           echo "Build output verified: $RF_RESULT" >> build-report.txt
           cat build-report.txt >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: android-${{ inputs.kind }}
+          name: android-${{ env.BUILD_KIND }}
           path: ${{ env.RF_RESULT }}
           if-no-files-found: error
           retention-days: 7
+
       - name: Upload build report
         if: always()
         uses: actions/upload-artifact@v4
