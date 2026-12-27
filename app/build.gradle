@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+def releaseStore = System.getenv('RF_STORE')
+android {
+    namespace 'com.velnora.asteroidstation'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.velnora.asteroidstation'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        if (releaseStore) {
+            release {
+                storeFile file(releaseStore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug { }
+        release {
+            minifyEnabled false
+            if (releaseStore) {
+                signingConfig signingConfigs.release
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.path == ':app:assembleRelease' || it.path == ':app:bundleRelease' } && !releaseStore) {
+        throw new GradleException('Release signing configuration is required')
+    }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

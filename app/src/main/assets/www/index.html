@@ -1,0 +1,4940 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Asteroid Station — космическая добывающая станция</title>
+<style>
+:root {
+  color-scheme: dark;
+
+  /* ---------- Палитра: глубокий космос ---------- */
+  --space-void: #03050c;
+  --space-deep: #060b16;
+  --space-mid: #0a1322;
+  --space-high: #101c2e;
+
+  --panel: rgba(13, 23, 40, 0.86);
+  --panel-solid: #0d1728;
+  --panel-raised: rgba(20, 34, 56, 0.92);
+  --panel-sunken: rgba(5, 10, 20, 0.72);
+
+  /* ---------- Акценты ---------- */
+  --accent: #37e0d8;
+  --accent-bright: #7cf6ee;
+  --accent-deep: #1a8f9c;
+  --accent-glow: rgba(55, 224, 216, 0.45);
+  --accent-soft: rgba(55, 224, 216, 0.14);
+
+  --credits: #ffb545;
+  --credits-bright: #ffd48a;
+  --credits-glow: rgba(255, 181, 69, 0.42);
+
+  --danger: #ff5f6d;
+  --danger-soft: rgba(255, 95, 109, 0.16);
+
+  /* ---------- Ресурсы ---------- */
+  --color-ferrite: #c98b62;
+  --color-ice: #7fd4ff;
+  --color-crystal: #b48cff;
+
+  /* ---------- Текст ---------- */
+  --text: #e9f4ff;
+  --text-dim: #9db0c8;
+  --text-muted: #64768d;
+
+  /* ---------- Линии и тени ---------- */
+  --border: rgba(80, 190, 210, 0.18);
+  --border-strong: rgba(80, 210, 225, 0.38);
+  --shadow-soft: 0 6px 22px rgba(0, 0, 0, 0.45);
+  --shadow-deep: 0 14px 38px rgba(0, 0, 0, 0.6);
+  --glow-soft: 0 0 16px rgba(55, 224, 216, 0.18);
+
+  /* ---------- Геометрия ---------- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --gap-xs: 4px;
+  --gap-sm: 8px;
+  --gap-md: 12px;
+  --gap-lg: 16px;
+
+  --tap-min: 44px;
+  --tabbar-h: 62px;
+
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-num: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 0.16s;
+  --dur-mid: 0.28s;
+}
+
+/* ---------- Сброс ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--space-void);
+}
+
+body {
+  height: 100%;
+  min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--text);
+  background-color: var(--space-void);
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, #0b1526 0%, #050a14 55%, #02040a 100%);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+b,
+strong {
+  font-weight: 700;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas,
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Каркас приложения ---------- */
+#app,
+.app {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--space-void);
+  background-image:
+    radial-gradient(90% 60% at 50% -10%, rgba(28, 78, 110, 0.35) 0%, rgba(6, 11, 22, 0) 62%),
+    radial-gradient(70% 50% at 100% 105%, rgba(60, 40, 120, 0.28) 0%, rgba(6, 11, 22, 0) 70%),
+    linear-gradient(180deg, #060b16 0%, #04070f 55%, #02040a 100%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@supports (height: 100dvh) {
+  #app,
+  .app {
+    height: 100dvh;
+  }
+}
+
+/* ---------- Анимированный звёздный фон ---------- */
+#starfield,
+.starfield {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+/* Туманности — медленный дрейф */
+#app::before,
+.app::before {
+  content: "";
+  position: absolute;
+  top: -18%;
+  left: -18%;
+  width: 136%;
+  height: 136%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(42% 32% at 24% 20%, rgba(36, 128, 168, 0.30) 0%, rgba(36, 128, 168, 0) 70%),
+    radial-gradient(38% 30% at 82% 68%, rgba(96, 62, 180, 0.24) 0%, rgba(96, 62, 180, 0) 72%),
+    radial-gradient(52% 40% at 52% 104%, rgba(22, 158, 148, 0.20) 0%, rgba(22, 158, 148, 0) 70%);
+  animation: nebula-drift 46s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Пыль из мелких звёзд — мерцание */
+#app::after,
+.app::after {
+  content: "";
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 120%;
+  height: 120%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.55;
+  background-repeat: repeat;
+  background-image:
+    radial-gradient(1.4px 1.4px at 18% 24%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(1.2px 1.2px at 72% 12%, rgba(180, 232, 255, 0.9) 0%, rgba(180, 232, 255, 0) 60%),
+    radial-gradient(1.6px 1.6px at 44% 68%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(1.1px 1.1px at 88% 52%, rgba(160, 220, 255, 0.85) 0%, rgba(160, 220, 255, 0) 60%),
+    radial-gradient(1.3px 1.3px at 8% 82%, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(1.5px 1.5px at 62% 92%, rgba(190, 240, 255, 0.85) 0%, rgba(190, 240, 255, 0) 60%),
+    radial-gradient(1.2px 1.2px at 34% 44%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 60%);
+  background-size: 240px 240px, 300px 300px, 200px 200px, 340px 340px, 260px 260px, 380px 380px, 220px 220px;
+  animation: star-twinkle 11s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+@keyframes nebula-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-3.5%, -2.5%, 0) scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.38;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translate3d(-6px, 8px, 0);
+  }
+}
+
+/* ---------- HUD ---------- */
+#hud,
+.hud {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-md);
+  width: 100%;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  background-image: linear-gradient(180deg, rgba(11, 20, 36, 0.96) 0%, rgba(7, 13, 25, 0.82) 100%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-soft), inset 0 -1px 0 rgba(55, 224, 216, 0.08);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.hud-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.hud-block-credits {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.hud-block-storage {
+  flex: 1 1 auto;
+  align-items: flex-end;
+  text-align: right;
+  max-width: 56%;
+}
+
+.hud-caption {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.hud-credits {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--credits);
+  text-shadow: 0 0 14px var(--credits-glow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-storage-label {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-storage-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--panel-sunken);
+  box-shadow: inset 0 0 0 1px rgba(80, 190, 210, 0.16);
+  overflow: hidden;
+}
+
+.hud-storage-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 0%;
+  max-width: 100%;
+  border-radius: inherit;
+  background-image: linear-gradient(90deg, var(--accent-deep) 0%, var(--accent) 70%, var(--accent-bright) 100%);
+  box-shadow: 0 0 10px var(--accent-glow);
+  transition: width var(--dur-mid) var(--ease), background-image var(--dur-mid) linear;
+}
+
+/* ---------- Область экранов ---------- */
+#screens,
+.screens {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(55, 224, 216, 0.35) transparent;
+  padding: var(--gap-md) 14px calc(var(--gap-lg) + env(safe-area-inset-bottom, 0px));
+}
+
+#screens::-webkit-scrollbar,
+.screens::-webkit-scrollbar {
+  width: 4px;
+}
+
+#screens::-webkit-scrollbar-track,
+.screens::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#screens::-webkit-scrollbar-thumb,
+.screens::-webkit-scrollbar-thumb {
+  background-color: rgba(55, 224, 216, 0.32);
+  border-radius: var(--radius-pill);
+}
+
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: var(--gap-md);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.screen.is-active {
+  display: flex;
+  animation: screen-enter var(--dur-mid) var(--ease) both;
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.screen-title {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  text-shadow: 0 0 18px rgba(55, 224, 216, 0.22);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Нижняя панель вкладок ---------- */
+#tabbar,
+.tabbar {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  background-image: linear-gradient(180deg, rgba(9, 16, 30, 0.94) 0%, rgba(4, 8, 16, 0.99) 100%);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(55, 224, 216, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  height: var(--tabbar-h);
+  padding: 6px 2px;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  background-color: transparent;
+  background-image: none;
+  transition: color var(--dur-fast) linear, background-color var(--dur-fast) linear,
+    box-shadow var(--dur-fast) linear, transform var(--dur-fast) var(--ease);
+}
+
+.tab-icon {
+  display: block;
+  font-size: 19px;
+  line-height: 1;
+  transition: text-shadow var(--dur-fast) linear, transform var(--dur-fast) var(--ease);
+}
+
+.tab-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.tab:active {
+  transform: scale(0.95);
+  background-color: rgba(55, 224, 216, 0.08);
+}
+
+.tab.is-active {
+  color: var(--accent-bright);
+  background-image: radial-gradient(90% 120% at 50% 120%, rgba(55, 224, 216, 0.22) 0%, rgba(55, 224, 216, 0) 72%);
+  box-shadow: inset 0 0 0 1px rgba(55, 224, 216, 0.26), 0 0 16px rgba(55, 224, 216, 0.16);
+}
+
+.tab.is-active .tab-icon {
+  text-shadow: 0 0 12px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.tab.is-active .tab-label {
+  color: var(--accent-bright);
+}
+
+/* ---------- Слой тостов (позиционирование каркаса) ---------- */
+#toast-layer,
+.toast-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar-h) + 18px + env(safe-area-inset-bottom, 0px));
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-sm);
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+/* ---------- Узкие экраны (от 320px) ---------- */
+@media (max-width: 340px) {
+  body {
+    font-size: 14px;
+  }
+
+  #hud,
+  .hud {
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: var(--gap-sm);
+  }
+
+  .hud-credits {
+    font-size: 18px;
+  }
+
+  .hud-block-storage {
+    max-width: 52%;
+  }
+
+  #screens,
+  .screens {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .screen-title {
+    font-size: 17px;
+  }
+
+  .tab-label {
+    font-size: 10px;
+  }
+
+  .tab-icon {
+    font-size: 17px;
+  }
+}
+
+/* ---------- Уважение к настройкам движения ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #app::before,
+  .app::before,
+  #app::after,
+  .app::after {
+    animation: none;
+  }
+
+  .screen.is-active {
+    animation: none;
+  }
+
+  .tab,
+  .tab-icon,
+  .hud-storage-fill {
+    transition: none;
+  }
+}
+</style>
+<style>
+.app {
+  --ui-cyan: var(--as-cyan, var(--cyan, var(--accent, #45e0ff)));
+  --ui-cyan-bright: var(--as-cyan-bright, #a9f4ff);
+  --ui-cyan-line: rgba(69, 224, 255, 0.38);
+  --ui-cyan-soft: rgba(69, 224, 255, 0.16);
+  --ui-amber: var(--as-amber, var(--amber, var(--gold, #ffc247)));
+  --ui-amber-soft: rgba(255, 194, 71, 0.16);
+  --ui-panel: var(--as-panel, var(--panel, rgba(14, 23, 40, 0.9)));
+  --ui-panel-hi: rgba(22, 36, 60, 0.92);
+  --ui-line: var(--as-line, var(--line, rgba(96, 156, 196, 0.28)));
+  --ui-text: var(--as-text, var(--text, #e6f5ff));
+  --ui-text-dim: var(--as-text-dim, var(--text-dim, #8ea9bd));
+  --ui-danger: var(--as-danger, var(--danger, #ff6b7a));
+  --ui-ok: var(--as-ok, var(--success, #5fe3a1));
+  --ui-radius: 14px;
+  --ui-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --ui-tap: 44px;
+  overflow-x: hidden;
+}
+
+/* ---------- Заголовки экранов и секций ---------- */
+
+.screen-title {
+  margin: 2px 0 10px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ui-text);
+  text-shadow: 0 0 14px rgba(69, 224, 255, 0.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.section-title {
+  margin: 14px 0 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ui-text-dim);
+}
+
+.section-title:first-of-type {
+  margin-top: 4px;
+}
+
+/* ---------- Чипы ресурсов ---------- */
+
+.resource-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 4px 2px 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.resource-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.resource-tabs > *,
+.resource-tab,
+.resource-chip {
+  position: relative;
+  flex: 1 0 auto;
+  min-width: 84px;
+  min-height: var(--ui-tap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(26, 42, 66, 0.9), rgba(11, 19, 33, 0.92));
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, border-color 0.18s ease, box-shadow 0.18s ease,
+    background 0.18s ease, opacity 0.18s ease;
+}
+
+.resource-tabs > * > *,
+.resource-tab > *,
+.resource-chip > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-tabs > *:active,
+.resource-tab:active,
+.resource-chip:active {
+  transform: scale(0.97);
+}
+
+.resource-tabs > .is-active,
+.resource-tabs > .is-selected,
+.resource-tabs > [aria-selected="true"],
+.resource-tab.is-active,
+.resource-chip.is-active {
+  border-color: var(--chip-color, var(--res-color, var(--ui-cyan)));
+  background: linear-gradient(180deg, rgba(38, 92, 122, 0.95), rgba(14, 38, 58, 0.95));
+  box-shadow: 0 0 0 1px var(--chip-color, var(--res-color, var(--ui-cyan-line))),
+    0 0 18px rgba(69, 224, 255, 0.28), inset 0 0 18px rgba(69, 224, 255, 0.14);
+  color: #ffffff;
+}
+
+.resource-tabs > .is-locked,
+.resource-tabs > [aria-disabled="true"],
+.resource-tab.is-locked,
+.resource-chip.is-locked {
+  opacity: 0.62;
+  filter: saturate(0.55);
+  border-style: dashed;
+  border-color: rgba(130, 158, 178, 0.3);
+  color: var(--ui-text-dim);
+}
+
+.resource-tabs > [data-resource="ferrite"],
+.resource-chip[data-resource="ferrite"] {
+  --res-color: #7fc4ff;
+}
+
+.resource-tabs > [data-resource="ice"],
+.resource-chip[data-resource="ice"] {
+  --res-color: #8fe9ff;
+}
+
+.resource-tabs > [data-resource="crystal"],
+.resource-chip[data-resource="crystal"] {
+  --res-color: #c79cff;
+}
+
+.chip-name,
+.resource-name {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.chip-dot,
+.resource-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--res-color, var(--ui-cyan)));
+  box-shadow: 0 0 10px var(--chip-color, var(--res-color, var(--ui-cyan)));
+  flex: 0 0 auto;
+}
+
+/* ---------- Метаданные добычи ---------- */
+
+.mine-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+}
+
+.mine-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ui-text-dim);
+  font-size: 0.74rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.mine-meta-value {
+  color: var(--ui-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Зона и кнопка ручной добычи ---------- */
+
+.mine-area {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px 6px;
+  overflow: hidden;
+}
+
+.mine-button {
+  position: relative;
+  width: clamp(152px, 62vw, 244px);
+  aspect-ratio: 1 / 1;
+  min-width: 152px;
+  min-height: 152px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  border: 2px solid var(--ui-cyan-line);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 32%, rgba(69, 224, 255, 0.34), rgba(9, 24, 42, 0.96) 64%);
+  box-shadow: 0 0 28px rgba(69, 224, 255, 0.26), inset 0 0 28px rgba(69, 224, 255, 0.16),
+    inset 0 -12px 24px rgba(0, 0, 0, 0.5);
+  color: var(--ui-text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.09s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.mine-button:active {
+  transform: scale(0.955);
+  border-color: var(--ui-cyan);
+  box-shadow: 0 0 38px rgba(69, 224, 255, 0.42), inset 0 0 34px rgba(69, 224, 255, 0.28),
+    inset 0 -10px 22px rgba(0, 0, 0, 0.55);
+}
+
+.mine-button.is-flash,
+.mine-button.flash {
+  animation: ui-mine-flash 320ms ease-out;
+}
+
+.mine-button-title {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 0 16px rgba(69, 224, 255, 0.75);
+  white-space: nowrap;
+}
+
+.mine-gain {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ui-amber);
+  text-shadow: 0 0 12px rgba(255, 194, 71, 0.6);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@keyframes ui-mine-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(69, 224, 255, 0.6), inset 0 0 34px rgba(69, 224, 255, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 26px rgba(69, 224, 255, 0), inset 0 0 28px rgba(69, 224, 255, 0.16);
+  }
+}
+
+/* ---------- Всплывающие числа при добыче ---------- */
+
+.mine-float,
+.float-number,
+.floating-number,
+.pop-number {
+  position: absolute;
+  left: 50%;
+  bottom: 46%;
+  z-index: 5;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ui-amber);
+  text-shadow: 0 0 12px rgba(255, 194, 71, 0.65), 0 2px 6px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+  animation: ui-float-up 900ms cubic-bezier(0.22, 0.7, 0.35, 1) forwards;
+}
+
+.mine-float.is-negative,
+.float-number.is-negative {
+  color: var(--ui-danger);
+  text-shadow: 0 0 12px rgba(255, 107, 122, 0.6), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes ui-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.78);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.08);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -76px) scale(0.94);
+  }
+}
+
+/* ---------- Списки и карточки ---------- */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.list > * {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: linear-gradient(180deg, var(--ui-panel-hi), rgba(9, 16, 28, 0.94));
+  box-shadow: var(--ui-shadow);
+  color: var(--ui-text);
+  font-size: 0.84rem;
+  line-height: 1.3;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.list > *::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 0%, rgba(69, 224, 255, 0.4), transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.list > *.is-flash::after,
+.list > *.flash::after {
+  animation: ui-card-flash 470ms ease-out forwards;
+}
+
+@keyframes ui-card-flash {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.list > * > * {
+  min-width: 0;
+}
+
+/* Заголовки/подписи внутри карточек */
+
+.card-title,
+.item-title,
+.list > * > strong,
+.list > * > b {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-desc,
+.item-desc,
+.list > * > small,
+.list > * > p {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--ui-text-dim);
+}
+
+.card-row,
+.item-row,
+.list > * > .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-value,
+.item-value {
+  font-weight: 700;
+  color: var(--ui-amber);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Цена / уровень / прочие бейджи */
+
+.badge,
+.price,
+.cost,
+.list .cost,
+.list .price,
+.list .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 194, 71, 0.36);
+  background: var(--ui-amber-soft);
+  color: var(--ui-amber);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Кнопки внутри списков ---------- */
+
+.list button,
+.buy-button,
+.action-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--ui-tap);
+  min-width: var(--ui-tap);
+  padding: 11px 14px;
+  border: 1px solid var(--ui-cyan-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(40, 92, 126, 0.9), rgba(14, 38, 60, 0.96));
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, box-shadow 0.18s ease, opacity 0.18s ease,
+    border-color 0.18s ease, background 0.18s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list button:active,
+.buy-button:active,
+.action-button:active {
+  transform: scale(0.975);
+  box-shadow: 0 0 0 1px var(--ui-cyan-line), 0 0 16px rgba(69, 224, 255, 0.3);
+}
+
+/* Недоступная покупка: приглушена, но читаема и остаётся кликабельной */
+
+.list > .is-disabled,
+.list > .is-unaffordable,
+.list > .is-locked,
+.list > [aria-disabled="true"],
+.list > [data-affordable="false"],
+button.is-disabled,
+button.is-unaffordable,
+button[aria-disabled="true"],
+.buy-button.is-disabled,
+.buy-button[aria-disabled="true"] {
+  opacity: 0.62;
+  filter: saturate(0.6);
+  border-color: rgba(130, 158, 178, 0.32);
+  background: linear-gradient(180deg, rgba(40, 52, 68, 0.85), rgba(18, 26, 38, 0.94));
+  color: #c2d2de;
+}
+
+.list > .is-disabled .card-desc,
+.list > .is-unaffordable .card-desc,
+.list > [aria-disabled="true"] .card-desc {
+  color: #9fb3c3;
+}
+
+.list > .is-disabled .price,
+.list > .is-unaffordable .price,
+.list > .is-unaffordable .cost,
+.list > .is-unaffordable .card-value {
+  border-color: rgba(180, 140, 90, 0.34);
+  background: rgba(120, 92, 48, 0.22);
+  color: #e8c187;
+}
+
+/* ---------- Полосы прогресса ---------- */
+
+.progress,
+.progress-track,
+.bar,
+.meter,
+.storage-track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.progress-fill,
+.progress > i,
+.bar-fill,
+.meter-fill,
+.storage-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ui-cyan), var(--ui-cyan-bright));
+  box-shadow: 0 0 12px rgba(69, 224, 255, 0.5);
+  transition: width 0.32s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.progress-fill.is-warn,
+.bar-fill.is-warn,
+.storage-fill.is-warn {
+  background: linear-gradient(90deg, #ffb347, #ffdf9e);
+  box-shadow: 0 0 12px rgba(255, 179, 71, 0.55);
+}
+
+.progress-fill.is-full,
+.bar-fill.is-full,
+.storage-fill.is-full {
+  background: linear-gradient(90deg, var(--ui-danger), #ffb0b8);
+  box-shadow: 0 0 12px rgba(255, 107, 122, 0.6);
+}
+
+#storage-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  max-width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--ui-cyan), var(--ui-cyan-bright));
+  box-shadow: 0 0 10px rgba(69, 224, 255, 0.55);
+  transition: width 0.32s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+
+#storage-fill.is-warn,
+#storage-fill[data-level="warn"] {
+  background: linear-gradient(90deg, #ffb347, #ffdf9e);
+  box-shadow: 0 0 10px rgba(255, 179, 71, 0.55);
+}
+
+#storage-fill.is-full,
+#storage-fill[data-level="full"] {
+  background: linear-gradient(90deg, var(--ui-danger), #ffb0b8);
+  box-shadow: 0 0 12px rgba(255, 107, 122, 0.65);
+  animation: ui-storage-pulse 1.4s ease-in-out infinite;
+}
+
+#storage-label {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@keyframes ui-storage-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* ---------- Экран отчёта ---------- */
+
+.stats-list > * {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  min-height: var(--ui-tap);
+}
+
+.stats-list > * > :first-child {
+  min-width: 0;
+  color: var(--ui-text-dim);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stats-list > * > :last-child,
+.stats-list b,
+.stats-list strong {
+  color: var(--ui-amber);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+/* ---------- Кнопка сброса ---------- */
+
+.reset-button {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 16px 0 10px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 107, 122, 0.44);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(74, 26, 38, 0.92), rgba(34, 13, 20, 0.96));
+  color: #ffd3d8;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.reset-button:active {
+  transform: scale(0.98);
+  border-color: var(--ui-danger);
+  box-shadow: 0 0 16px rgba(255, 107, 122, 0.35);
+}
+
+.reset-button.is-confirming,
+.reset-button[data-confirm="true"] {
+  border-color: var(--ui-danger);
+  background: linear-gradient(180deg, rgba(120, 30, 44, 0.95), rgba(56, 14, 22, 0.97));
+  color: #ffffff;
+  animation: ui-confirm-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes ui-confirm-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 107, 122, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 107, 122, 0);
+  }
+}
+
+/* ---------- Тосты ---------- */
+
+.toast-layer {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(92vw, 420px);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  pointer-events: none;
+}
+
+.toast,
+.toast-layer > * {
+  max-width: 100%;
+  padding: 10px 16px;
+  border: 1px solid var(--ui-cyan-line);
+  border-radius: 12px;
+  background: rgba(12, 22, 38, 0.96);
+  color: var(--ui-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(69, 224, 255, 0.16);
+  animation: ui-toast-in 220ms ease-out both;
+}
+
+.toast--error,
+.toast.is-error,
+.toast[data-type="error"] {
+  border-color: rgba(255, 107, 122, 0.5);
+  color: #ffd9dd;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 107, 122, 0.24);
+}
+
+.toast--warn,
+.toast.is-warn,
+.toast[data-type="warn"] {
+  border-color: rgba(255, 194, 71, 0.5);
+  color: #ffe7b8;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 194, 71, 0.22);
+}
+
+.toast--success,
+.toast.is-success,
+.toast[data-type="success"] {
+  border-color: rgba(95, 227, 161, 0.5);
+  color: #d6ffe9;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(95, 227, 161, 0.22);
+}
+
+.toast.is-leaving,
+.toast--out {
+  animation: ui-toast-out 200ms ease-in forwards;
+}
+
+@keyframes ui-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ui-toast-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+/* ---------- Вспомогательные классы ---------- */
+
+.no-wrap,
+.num,
+.value,
+.hud-credits,
+.hud-storage-label {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted,
+.text-dim {
+  color: var(--ui-text-dim);
+}
+
+.accent-credits {
+  color: var(--ui-amber);
+  text-shadow: 0 0 12px rgba(255, 194, 71, 0.4);
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* ---------- Нижняя панель: подсветка активной вкладки ---------- */
+
+.tab.is-active {
+  color: var(--ui-cyan);
+  text-shadow: 0 0 12px rgba(69, 224, 255, 0.6);
+}
+
+.tab,
+.tabbar {
+  min-height: var(--ui-tap);
+}
+
+.tab {
+  min-width: var(--ui-tap);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Отключение анимаций ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .mine-float,
+  .float-number,
+  .floating-number,
+  .pop-number {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -40px);
+  }
+
+  #storage-fill.is-full,
+  #storage-fill[data-level="full"],
+  .reset-button.is-confirming,
+  .reset-button[data-confirm="true"] {
+    animation: none;
+  }
+
+  .toast,
+  .toast-layer > * {
+    animation: none;
+  }
+
+  .mine-button,
+  .resource-tabs > *,
+  .list button,
+  .buy-button,
+  .action-button,
+  .reset-button {
+    transition: none;
+  }
+}
+
+/* ---------- Малые экраны ---------- */
+
+@media (max-width: 340px) {
+  .mine-button {
+    width: clamp(140px, 58vw, 220px);
+    min-width: 140px;
+    min-height: 140px;
+  }
+
+  .resource-tabs > * {
+    min-width: 76px;
+    font-size: 0.74rem;
+  }
+
+  .list > * {
+    padding: 10px;
+  }
+}
+</style>
+</head>
+<body>
+<div id="app" class="app">
+  <canvas id="starfield" class="starfield" width="360" height="640" aria-hidden="true"></canvas>
+
+  <header id="hud" class="hud">
+    <div class="hud-block hud-block-credits">
+      <span class="hud-caption">Кредиты</span>
+      <strong id="credits-value" class="hud-credits">0</strong>
+    </div>
+    <div class="hud-block hud-block-storage">
+      <span id="storage-label" class="hud-storage-label">Склад 0 / 100</span>
+      <div class="hud-storage-track">
+        <div id="storage-fill" class="hud-storage-fill"></div>
+      </div>
+    </div>
+  </header>
+
+  <main id="screens" class="screens">
+    <section id="screen-mine" class="screen screen-mine is-active" data-screen="mine">
+      <h1 class="screen-title">Добыча</h1>
+      <div id="resource-tabs" class="resource-tabs" role="tablist" aria-label="Выбор ресурса"></div>
+      <div class="mine-meta">
+        <span class="mine-meta-item">Сила бура: <b id="mine-power" class="mine-meta-value">1</b></span>
+      </div>
+      <div class="mine-area">
+        <button id="mine-button" class="mine-button" type="button" data-action="mine">
+          <span class="mine-button-title">ДОБЫТЬ</span>
+          <span id="mine-gain" class="mine-gain">+1</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-shop" class="screen screen-shop" data-screen="shop">
+      <h1 class="screen-title">Бурение</h1>
+      <h2 class="section-title">Автоматические буры</h2>
+      <div id="drills-list" class="list drills-list"></div>
+      <h2 class="section-title">Улучшения</h2>
+      <div id="upgrades-list" class="list upgrades-list"></div>
+    </section>
+
+    <section id="screen-market" class="screen screen-market" data-screen="market">
+      <h1 class="screen-title">Рынок</h1>
+      <div id="market-list" class="list market-list"></div>
+    </section>
+
+    <section id="screen-stats" class="screen screen-stats" data-screen="stats">
+      <h1 class="screen-title">Отчёт</h1>
+      <div id="stats-list" class="list stats-list"></div>
+      <button id="reset-button" class="reset-button" type="button" data-action="reset">Сбросить прогресс</button>
+    </section>
+  </main>
+
+  <nav id="tabbar" class="tabbar" aria-label="Навигация">
+    <button id="tab-mine" class="tab is-active" type="button" data-tab="mine" aria-label="Добыча">
+      <span class="tab-icon" aria-hidden="true">⛏</span>
+      <span class="tab-label">Добыча</span>
+    </button>
+    <button id="tab-shop" class="tab" type="button" data-tab="shop" aria-label="Бурение">
+      <span class="tab-icon" aria-hidden="true">⚙</span>
+      <span class="tab-label">Бурение</span>
+    </button>
+    <button id="tab-market" class="tab" type="button" data-tab="market" aria-label="Рынок">
+      <span class="tab-icon" aria-hidden="true">⇄</span>
+      <span class="tab-label">Рынок</span>
+    </button>
+    <button id="tab-stats" class="tab" type="button" data-tab="stats" aria-label="Отчёт">
+      <span class="tab-icon" aria-hidden="true">▤</span>
+      <span class="tab-label">Отчёт</span>
+    </button>
+  </nav>
+
+  <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+</div>
+<script>
+window.AsteroidStation = window.AsteroidStation || {};
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var NS = window.AsteroidStation = window.AsteroidStation || {};
+  var Util = NS.Util = NS.Util || {};
+
+  var UNITS = [
+    { value: 1e12, suffix: 'T' },
+    { value: 1e9, suffix: 'B' },
+    { value: 1e6, suffix: 'M' },
+    { value: 1e3, suffix: 'K' }
+  ];
+
+  function trimNumber(num) {
+    if (!isFinite(num)) return '0';
+    var rounded = Math.round(num * 10) / 10;
+    if (rounded >= 100 || Math.abs(rounded - Math.round(rounded)) < 1e-9) {
+      return String(Math.round(rounded));
+    }
+    return rounded.toFixed(1);
+  }
+
+  function format(value) {
+    var num = typeof value === 'number' ? value : Number(value);
+    if (!isFinite(num)) return '0';
+    var negative = num < 0;
+    var abs = Math.abs(num);
+
+    if (abs < 1) {
+      if (abs === 0) return '0';
+      var small = Math.round(abs * 100) / 100;
+      return (negative ? '-' : '') + String(small);
+    }
+
+    for (var i = 0; i < UNITS.length; i++) {
+      if (abs >= UNITS[i].value) {
+        return (negative ? '-' : '') + trimNumber(abs / UNITS[i].value) + UNITS[i].suffix;
+      }
+    }
+
+    var whole = Math.floor(abs);
+    if (whole >= 1000) whole = 999;
+    return (negative ? '-' : '') + String(whole);
+  }
+
+  function formatTime(ms) {
+    var total = typeof ms === 'number' && isFinite(ms) ? ms : 0;
+    if (total < 0) total = 0;
+
+    var seconds = Math.floor(total / 1000);
+    var hours = Math.floor(seconds / 3600);
+    var minutes = Math.floor((seconds % 3600) / 60);
+    var secs = seconds % 60;
+
+    if (hours > 0) {
+      return hours + 'ч ' + minutes + 'м';
+    }
+    if (minutes > 0) {
+      return minutes + 'м ' + secs + 'с';
+    }
+    return secs + 'с';
+  }
+
+  function clamp(value, min, max) {
+    var num = typeof value === 'number' ? value : Number(value);
+    if (!isFinite(num)) num = min;
+    var lo = min;
+    var hi = max;
+    if (lo > hi) {
+      var tmp = lo;
+      lo = hi;
+      hi = tmp;
+    }
+    if (num < lo) return lo;
+    if (num > hi) return hi;
+    return num;
+  }
+
+  function now() {
+    return Date.now();
+  }
+
+  Util.format = format;
+  Util.formatTime = formatTime;
+  Util.clamp = clamp;
+  Util.now = now;
+})();
+</script>
+<script>
+(function (global) {
+  'use strict';
+
+  var NS = global.AsteroidStation;
+  if (!NS) {
+    NS = global.AsteroidStation = {};
+  }
+
+  var SCHEMA_VERSION = 1;
+  var STORAGE_KEY = 'asteroidStation.save.v1';
+
+  var current = null;
+
+  function nowStamp() {
+    if (NS.Util && typeof NS.Util.now === 'function') {
+      var t = NS.Util.now();
+      if (typeof t === 'number' && isFinite(t)) {
+        return t;
+      }
+    }
+    return Date.now();
+  }
+
+  function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function toNumber(value, fallback) {
+    var n = null;
+    if (typeof value === 'number') {
+      n = value;
+    } else if (typeof value === 'string' && value !== '') {
+      n = Number(value);
+    }
+    if (n === null || typeof n !== 'number' || !isFinite(n) || n < 0) {
+      return fallback;
+    }
+    return n;
+  }
+
+  function toCount(value, fallback) {
+    var n = toNumber(value, fallback);
+    n = Math.floor(n);
+    if (!isFinite(n) || n < 0) {
+      return fallback;
+    }
+    return n;
+  }
+
+  function createDefaults() {
+    return {
+      version: SCHEMA_VERSION,
+      credits: 0,
+      resources: { ferrite: 0, ice: 0, crystal: 0 },
+      drills: { ferrite: 0, ice: 0, crystal: 0 },
+      upgrades: { drillSpeed: 0, storage: 0, market: 0, manual: 0 },
+      unlocked: { ice: false, crystal: false },
+      selected: 'ferrite',
+      stats: { taps: 0, mined: 0, earned: 0, playtimeMs: 0 },
+      lastSeen: nowStamp()
+    };
+  }
+
+  function mergeNumbers(source, template, asCount) {
+    var result = {};
+    var key;
+    for (key in template) {
+      if (Object.prototype.hasOwnProperty.call(template, key)) {
+        result[key] = template[key];
+      }
+    }
+    if (!isPlainObject(source)) {
+      return result;
+    }
+    for (key in result) {
+      if (Object.prototype.hasOwnProperty.call(result, key)) {
+        result[key] = asCount
+          ? toCount(source[key], result[key])
+          : toNumber(source[key], result[key]);
+      }
+    }
+    return result;
+  }
+
+  function mergeBooleans(source, template) {
+    var result = {};
+    var key;
+    for (key in template) {
+      if (Object.prototype.hasOwnProperty.call(template, key)) {
+        result[key] = template[key];
+      }
+    }
+    if (!isPlainObject(source)) {
+      return result;
+    }
+    for (key in result) {
+      if (Object.prototype.hasOwnProperty.call(result, key)) {
+        result[key] = source[key] === true;
+      }
+    }
+    return result;
+  }
+
+  function mergeWithDefaults(raw) {
+    var base = createDefaults();
+    if (!isPlainObject(raw)) {
+      return base;
+    }
+
+    base.version = SCHEMA_VERSION;
+    base.credits = toNumber(raw.credits, base.credits);
+    base.resources = mergeNumbers(raw.resources, base.resources, false);
+    base.drills = mergeNumbers(raw.drills, base.drills, true);
+    base.upgrades = mergeNumbers(raw.upgrades, base.upgrades, true);
+    base.unlocked = mergeBooleans(raw.unlocked, base.unlocked);
+    base.stats = mergeNumbers(raw.stats, base.stats, false);
+    base.stats.taps = toCount(base.stats.taps, 0);
+
+    if (typeof raw.selected === 'string' && raw.selected.length > 0) {
+      base.selected = raw.selected;
+    }
+
+    base.lastSeen = toNumber(raw.lastSeen, base.lastSeen);
+
+    if (typeof base.lastSeen !== 'number' || !isFinite(base.lastSeen) || base.lastSeen <= 0) {
+      base.lastSeen = nowStamp();
+    }
+
+    return base;
+  }
+
+  function readRaw() {
+    try {
+      if (!global.localStorage) {
+        return null;
+      }
+      return global.localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeRaw(text) {
+    try {
+      if (!global.localStorage) {
+        return false;
+      }
+      global.localStorage.setItem(STORAGE_KEY, text);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function removeRaw() {
+    try {
+      if (!global.localStorage) {
+        return;
+      }
+      global.localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      /* хранилище недоступно — молча игнорируем */
+    }
+  }
+
+  function writeState(state) {
+    var text;
+    try {
+      text = JSON.stringify(state);
+    } catch (e) {
+      return false;
+    }
+    return writeRaw(text);
+  }
+
+  function load() {
+    var text = readRaw();
+    var raw = null;
+    var broken = false;
+
+    if (typeof text === 'string' && text.length > 0) {
+      try {
+        raw = JSON.parse(text);
+      } catch (e) {
+        raw = null;
+        broken = true;
+      }
+      if (raw !== null && !isPlainObject(raw)) {
+        raw = null;
+        broken = true;
+      }
+    }
+
+    if (!raw) {
+      current = createDefaults();
+      if (broken) {
+        removeRaw();
+      }
+      writeState(current);
+      return current;
+    }
+
+    var rawVersion = raw.version;
+    current = mergeWithDefaults(raw);
+
+    if (rawVersion !== SCHEMA_VERSION) {
+      writeState(current);
+    }
+
+    return current;
+  }
+
+  function get() {
+    if (!current) {
+      return load();
+    }
+    return current;
+  }
+
+  function save() {
+    var state = get();
+    state.lastSeen = nowStamp();
+    writeState(state);
+    return state;
+  }
+
+  function reset() {
+    removeRaw();
+    current = createDefaults();
+    current.lastSeen = nowStamp();
+    writeState(current);
+    return current;
+  }
+
+  NS.State = NS.State || {};
+  NS.State.load = load;
+  NS.State.get = get;
+  NS.State.save = save;
+  NS.State.reset = reset;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+(function (global) {
+  'use strict';
+
+  var NS = global.AsteroidStation = global.AsteroidStation || {};
+  var Util = NS.Util || {};
+
+  var clamp = typeof Util.clamp === 'function'
+    ? function (value, min, max) { return Util.clamp(value, min, max); }
+    : function (value, min, max) {
+        var v = Number(value);
+        if (!isFinite(v)) { v = min; }
+        return v < min ? min : (v > max ? max : v);
+      };
+
+  var nowMs = typeof Util.now === 'function'
+    ? function () { return Util.now(); }
+    : function () { return Date.now(); };
+
+  /* ---------- константы баланса ---------- */
+
+  var STORAGE_BASE = 100;
+  var STORAGE_GROWTH = 1.25;
+
+  var DRILL_SPEED_STEP = 0.15;
+  var MARKET_STEP = 0.08;
+  var MANUAL_STEP = 1;
+
+  var MARKET_SWING = 0.2;
+
+  /* ---------- описания ресурсов ---------- */
+
+  var RESOURCES = [
+    {
+      id: 'ferrite',
+      name: 'Феррит',
+      short: 'Фер',
+      color: '#4fd6e0',
+      basePrice: 4,
+      baseRate: 0.35,
+      drillCost: 25,
+      drillGrowth: 1.18,
+      unlockEarned: 0,
+      manualBase: 1,
+      wavePeriod: 47000,
+      wavePhase: 0.9
+    },
+    {
+      id: 'ice',
+      name: 'Лёд',
+      short: 'Лёд',
+      color: '#7fb6ff',
+      basePrice: 14,
+      baseRate: 0.55,
+      drillCost: 140,
+      drillGrowth: 1.19,
+      unlockEarned: 300,
+      manualBase: 0.6,
+      wavePeriod: 63000,
+      wavePhase: 2.4
+    },
+    {
+      id: 'crystal',
+      name: 'Кристалл',
+      short: 'Кр',
+      color: '#c79bff',
+      basePrice: 55,
+      baseRate: 0.9,
+      drillCost: 900,
+      drillGrowth: 1.2,
+      unlockEarned: 3000,
+      manualBase: 0.3,
+      wavePeriod: 89000,
+      wavePhase: 4.7
+    }
+  ];
+
+  /* ---------- описания улучшений ---------- */
+
+  var UPGRADES = [
+    {
+      id: 'drillSpeed',
+      name: 'Скорость бурения',
+      description: '+15% к скорости автоматических буров за уровень',
+      baseCost: 60,
+      growth: 1.35
+    },
+    {
+      id: 'storage',
+      name: 'Объём склада',
+      description: '+25% к вместимости склада за уровень',
+      baseCost: 45,
+      growth: 1.28
+    },
+    {
+      id: 'market',
+      name: 'Торговая наценка',
+      description: '+8% к цене продажи ресурсов за уровень',
+      baseCost: 90,
+      growth: 1.4
+    },
+    {
+      id: 'manual',
+      name: 'Сила ручного бура',
+      description: '+100% к добыче за одно касание за уровень',
+      baseCost: 50,
+      growth: 1.32
+    }
+  ];
+
+  var RESOURCE_MAP = {};
+  var UPGRADE_MAP = {};
+
+  (function buildMaps() {
+    var i;
+    for (i = 0; i < RESOURCES.length; i++) {
+      RESOURCE_MAP[RESOURCES[i].id] = RESOURCES[i];
+    }
+    for (i = 0; i < UPGRADES.length; i++) {
+      UPGRADE_MAP[UPGRADES[i].id] = UPGRADES[i];
+    }
+  })();
+
+  /* ---------- внутренние помощники ---------- */
+
+  var stateRef = null;
+
+  function remember(state) {
+    if (state && typeof state === 'object') {
+      stateRef = state;
+    }
+    return state;
+  }
+
+  function round(value, digits) {
+    var factor = Math.pow(10, digits);
+    var result = Math.round(value * factor) / factor;
+    return isFinite(result) ? result : 0;
+  }
+
+  function toNumber(value, fallback) {
+    var n = Number(value);
+    return isFinite(n) ? n : fallback;
+  }
+
+  function levelOf(state, upgradeId) {
+    if (!state || !state.upgrades) { return 0; }
+    var raw = state.upgrades[upgradeId];
+    var n = toNumber(raw, 0);
+    if (n < 0) { n = 0; }
+    return Math.floor(n);
+  }
+
+  function countOf(state, resourceId) {
+    if (!state || !state.drills) { return 0; }
+    var n = toNumber(state.drills[resourceId], 0);
+    if (n < 0) { n = 0; }
+    return Math.floor(n);
+  }
+
+  function earnedOf(state) {
+    if (!state || !state.stats) { return 0; }
+    var n = toNumber(state.stats.earned, 0);
+    return n > 0 ? n : 0;
+  }
+
+  function amountOf(state, resourceId) {
+    if (!state || !state.resources) { return 0; }
+    var n = toNumber(state.resources[resourceId], 0);
+    return n > 0 ? n : 0;
+  }
+
+  function publicResource(res) {
+    return {
+      id: res.id,
+      name: res.name,
+      short: res.short,
+      color: res.color,
+      basePrice: res.basePrice,
+      baseRate: res.baseRate,
+      drillCost: res.drillCost,
+      drillGrowth: res.drillGrowth,
+      unlockEarned: res.unlockEarned
+    };
+  }
+
+  function marketMultiplier(state) {
+    return 1 + MARKET_STEP * levelOf(state, 'market');
+  }
+
+  function drillSpeedMultiplier(state) {
+    return 1 + DRILL_SPEED_STEP * levelOf(state, 'drillSpeed');
+  }
+
+  function manualMultiplier(state) {
+    return 1 + MANUAL_STEP * levelOf(state, 'manual');
+  }
+
+  /* ---------- публичный API ---------- */
+
+  function resources() {
+    var list = [];
+    for (var i = 0; i < RESOURCES.length; i++) {
+      list.push(publicResource(RESOURCES[i]));
+    }
+    return list;
+  }
+
+  function getResource(id) {
+    var res = RESOURCE_MAP[id];
+    return res ? publicResource(res) : null;
+  }
+
+  function upgrades() {
+    var list = [];
+    for (var i = 0; i < UPGRADES.length; i++) {
+      (function (def) {
+        var copy = {
+          id: def.id,
+          name: def.name,
+          description: def.description,
+          baseCost: def.baseCost,
+          growth: def.growth
+        };
+        Object.defineProperty(copy, 'level', {
+          enumerable: true,
+          configurable: true,
+          get: function () { return levelOf(stateRef, def.id); }
+        });
+        list.push(copy);
+      })(UPGRADES[i]);
+    }
+    return list;
+  }
+
+  function priceAt(resourceId, timeMs, state) {
+    var res = RESOURCE_MAP[resourceId];
+    if (!res) { return 0; }
+
+    var st = state || stateRef;
+    if (state) { remember(state); }
+
+    var t = toNumber(timeMs, nowMs());
+    if (t < 0) { t = 0; }
+
+    var period = res.wavePeriod;
+    var phase = res.wavePhase;
+
+    var wave = Math.sin(t / period + phase) * 0.13 +
+               Math.sin(t / (period * 0.37) + phase * 2.1) * 0.07;
+    wave = clamp(wave, -MARKET_SWING, MARKET_SWING);
+
+    var price = res.basePrice * (1 + wave) * marketMultiplier(st);
+    if (!isFinite(price) || price < 0) { price = 0; }
+    return round(price, 2);
+  }
+
+  function sellValue(state, resourceId, amount) {
+    remember(state);
+
+    var res = RESOURCE_MAP[resourceId];
+    if (!res) { return 0; }
+
+    var available = amountOf(state, resourceId);
+    var quantity = clamp(toNumber(amount, 0), 0, available);
+    if (quantity <= 0) { return 0; }
+
+    var unitPrice = priceAt(resourceId, nowMs(), state);
+    var total = quantity * unitPrice;
+    if (!isFinite(total) || total <= 0) { return 0; }
+    return Math.floor(total);
+  }
+
+  function storageCapacity(state) {
+    remember(state);
+    var level = levelOf(state, 'storage');
+    var capacity = STORAGE_BASE * Math.pow(STORAGE_GROWTH, level);
+    if (!isFinite(capacity) || capacity < STORAGE_BASE) { capacity = STORAGE_BASE; }
+    return Math.floor(capacity);
+  }
+
+  function storageUsed(state) {
+    remember(state);
+    var total = 0;
+    for (var i = 0; i < RESOURCES.length; i++) {
+      total += amountOf(state, RESOURCES[i].id);
+    }
+    return round(total, 2);
+  }
+
+  function drillCost(state, resourceId) {
+    remember(state);
+    var res = RESOURCE_MAP[resourceId];
+    if (!res) { return 0; }
+
+    var owned = countOf(state, resourceId);
+    var cost = res.drillCost * Math.pow(res.drillGrowth, owned);
+    if (!isFinite(cost) || cost < res.drillCost) { cost = res.drillCost; }
+    return Math.floor(cost);
+  }
+
+  function drillRate(state, resourceId) {
+    remember(state);
+    var res = RESOURCE_MAP[resourceId];
+    if (!res) { return 0; }
+    if (!isUnlocked(state, resourceId)) { return 0; }
+
+    var owned = countOf(state, resourceId);
+    if (owned <= 0) { return 0; }
+
+    var rate = owned * res.baseRate * drillSpeedMultiplier(state);
+    if (!isFinite(rate) || rate < 0) { return 0; }
+    return round(rate, 3);
+  }
+
+  function manualYield(state, resourceId) {
+    remember(state);
+    var res = RESOURCE_MAP[resourceId];
+    if (!res) { return 0; }
+
+    var base = toNumber(res.manualBase, 1);
+    var yieldValue = base * manualMultiplier(state);
+    if (!isFinite(yieldValue) || yieldValue <= 0) { return 0; }
+    return round(yieldValue, 2);
+  }
+
+  function upgradeCost(state, upgradeId) {
+    remember(state);
+    var def = UPGRADE_MAP[upgradeId];
+    if (!def) { return 0; }
+
+    var level = levelOf(state, upgradeId);
+    var cost = def.baseCost * Math.pow(def.growth, level);
+    if (!isFinite(cost) || cost < def.baseCost) { cost = def.baseCost; }
+    return Math.floor(cost);
+  }
+
+  function upgradeValue(state, upgradeId) {
+    remember(state);
+    var def = UPGRADE_MAP[upgradeId];
+    if (!def) { return 0; }
+
+    switch (upgradeId) {
+      case 'drillSpeed':
+        return round(drillSpeedMultiplier(state), 2);
+      case 'storage':
+        return storageCapacity(state);
+      case 'market':
+        return round(marketMultiplier(state), 2);
+      case 'manual':
+        return round(manualMultiplier(state), 2);
+      default:
+        return 0;
+    }
+  }
+
+  function isUnlocked(state, resourceId) {
+    var res = RESOURCE_MAP[resourceId];
+    if (!res) { return false; }
+    if (res.unlockEarned <= 0) { return true; }
+    if (!state) { return false; }
+
+    if (state.unlocked && state.unlocked[resourceId]) { return true; }
+    return earnedOf(state) >= res.unlockEarned;
+  }
+
+  function checkUnlocks(state) {
+    remember(state);
+    var opened = [];
+    if (!state) { return opened; }
+
+    if (!state.unlocked || typeof state.unlocked !== 'object') {
+      state.unlocked = {};
+    }
+
+    var earned = earnedOf(state);
+
+    for (var i = 0; i < RESOURCES.length; i++) {
+      var res = RESOURCES[i];
+      if (res.unlockEarned <= 0) { continue; }
+      if (state.unlocked[res.id]) { continue; }
+      if (earned >= res.unlockEarned) {
+        state.unlocked[res.id] = true;
+        opened.push(res.id);
+      }
+    }
+
+    return opened;
+  }
+
+  var Economy = NS.Economy = NS.Economy || {};
+
+  Economy.resources = resources;
+  Economy.getResource = getResource;
+  Economy.upgrades = upgrades;
+  Economy.priceAt = priceAt;
+  Economy.sellValue = sellValue;
+  Economy.storageCapacity = storageCapacity;
+  Economy.storageUsed = storageUsed;
+  Economy.drillCost = drillCost;
+  Economy.drillRate = drillRate;
+  Economy.manualYield = manualYield;
+  Economy.upgradeCost = upgradeCost;
+  Economy.upgradeValue = upgradeValue;
+  Economy.isUnlocked = isUnlocked;
+  Economy.checkUnlocks = checkUnlocks;
+
+})(window);
+</script>
+<script>
+(function (global) {
+  'use strict';
+
+  var NS = global.AsteroidStation;
+  if (!NS) {
+    NS = {};
+    global.AsteroidStation = NS;
+  }
+  var Engine = NS.Engine;
+  if (!Engine) {
+    Engine = {};
+    NS.Engine = Engine;
+  }
+
+  var TICK_INTERVAL_MS = 250;
+  var SAVE_INTERVAL_MS = 5000;
+  var OFFLINE_CAP_MS = 8 * 60 * 60 * 1000;
+  var OFFLINE_MIN_MS = 1000;
+
+  var subscribers = [];
+  var running = false;
+  var loopId = null;
+  var lastTickAt = 0;
+  var lastSaveAt = 0;
+  var lifecycleBound = false;
+
+  function U() {
+    return NS.Util || null;
+  }
+
+  function S() {
+    return NS.State || null;
+  }
+
+  function E() {
+    return NS.Economy || null;
+  }
+
+  function nowMs() {
+    var util = U();
+    if (util && typeof util.now === 'function') {
+      var value = util.now();
+      if (typeof value === 'number' && isFinite(value)) return value;
+    }
+    return Date.now();
+  }
+
+  function clampNum(value, min, max) {
+    var util = U();
+    var num = Number(value);
+    if (!isFinite(num)) num = min;
+    if (util && typeof util.clamp === 'function') {
+      var clamped = Number(util.clamp(num, min, max));
+      if (isFinite(clamped)) return clamped;
+    }
+    if (num < min) return min;
+    if (num > max) return max;
+    return num;
+  }
+
+  function currentState() {
+    var stateModule = S();
+    if (!stateModule || typeof stateModule.get !== 'function') return null;
+    try {
+      return stateModule.get();
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function emit(type, payload) {
+    if (!subscribers.length) return;
+    var list = subscribers.slice();
+    for (var i = 0; i < list.length; i++) {
+      try {
+        list[i]({ type: type, payload: payload });
+      } catch (err) {
+        /* подписчик не должен ломать игровой цикл */
+      }
+    }
+  }
+
+  function emitState(state) {
+    if (!state) return;
+    emit('state', state);
+  }
+
+  function snapshotUnlocked(state) {
+    var snap = {};
+    var unlocked = state && state.unlocked ? state.unlocked : null;
+    if (unlocked) {
+      for (var key in unlocked) {
+        if (Object.prototype.hasOwnProperty.call(unlocked, key)) {
+          snap[key] = !!unlocked[key];
+        }
+      }
+    }
+    return snap;
+  }
+
+  function applyUnlocks(state) {
+    var eco = E();
+    if (!state || !eco || typeof eco.checkUnlocks !== 'function') return [];
+    var before = snapshotUnlocked(state);
+    var reported = null;
+    try {
+      reported = eco.checkUnlocks(state);
+    } catch (err) {
+      reported = null;
+    }
+    var keys = {};
+    var key;
+    if (state.unlocked) {
+      for (key in state.unlocked) {
+        if (Object.prototype.hasOwnProperty.call(state.unlocked, key)) keys[key] = true;
+      }
+    }
+    for (key in before) {
+      if (Object.prototype.hasOwnProperty.call(before, key)) keys[key] = true;
+    }
+    var newly = [];
+    for (key in keys) {
+      if (!Object.prototype.hasOwnProperty.call(keys, key)) continue;
+      var was = !!before[key];
+      var isNow = !!(state.unlocked && state.unlocked[key]);
+      if (!was && isNow) newly.push(key);
+    }
+    if (reported && typeof reported.length === 'number') {
+      for (var i = 0; i < reported.length; i++) {
+        var id = reported[i];
+        if (typeof id !== 'string') continue;
+        if (newly.indexOf(id) !== -1) continue;
+        if (state.unlocked && state.unlocked[id]) newly.push(id);
+      }
+    }
+    return newly;
+  }
+
+  function announceUnlocks(state) {
+    var newly = applyUnlocks(state);
+    if (!newly.length) return newly;
+    var eco = E();
+    for (var i = 0; i < newly.length; i++) {
+      var id = newly[i];
+      var resource = null;
+      if (eco && typeof eco.getResource === 'function') {
+        try {
+          resource = eco.getResource(id);
+        } catch (err) {
+          resource = null;
+        }
+      }
+      emit('unlock', { resourceId: id, resource: resource, state: state });
+    }
+    return newly;
+  }
+
+  function produce(state, dtMs, gainedOut) {
+    var gained = gainedOut || {};
+    var eco = E();
+    if (!state || !eco) return 0;
+    var list = [];
+    try {
+      list = eco.resources() || [];
+    } catch (err) {
+      list = [];
+    }
+    var capacity = 0;
+    var used = 0;
+    try {
+      capacity = Number(eco.storageCapacity(state)) || 0;
+    } catch (err2) {
+      capacity = 0;
+    }
+    try {
+      used = Number(eco.storageUsed(state)) || 0;
+    } catch (err3) {
+      used = 0;
+    }
+    var free = capacity - used;
+    if (!(free > 0)) return 0;
+    var seconds = dtMs / 1000;
+    if (!(seconds > 0)) return 0;
+    var resourcesMap = state.resources || (state.resources = {});
+    var drillsMap = state.drills || (state.drills = {});
+    var total = 0;
+    for (var i = 0; i < list.length; i++) {
+      var resource = list[i];
+      if (!resource || typeof resource.id !== 'string') continue;
+      var id = resource.id;
+      var count = Number(drillsMap[id]) || 0;
+      if (count <= 0) continue;
+      var unlocked = false;
+      try {
+        unlocked = !!eco.isUnlocked(state, id);
+      } catch (err4) {
+        unlocked = false;
+      }
+      if (!unlocked) continue;
+      var rate = 0;
+      try {
+        rate = Number(eco.drillRate(state, id)) || 0;
+      } catch (err5) {
+        rate = 0;
+      }
+      if (!(rate > 0)) continue;
+      var amount = rate * seconds;
+      if (!(amount > 0)) continue;
+      if (amount > free) amount = free;
+      resourcesMap[id] = (Number(resourcesMap[id]) || 0) + amount;
+      gained[id] = (Number(gained[id]) || 0) + amount;
+      free -= amount;
+      total += amount;
+      if (free <= 0) break;
+    }
+    return total;
+  }
+
+  function saveNow() {
+    var state = currentState();
+    if (!state) return;
+    var stamp = nowMs();
+    state.lastSeen = stamp;
+    lastSaveAt = stamp;
+    var stateModule = S();
+    if (!stateModule || typeof stateModule.save !== 'function') return;
+    try {
+      stateModule.save();
+    } catch (err) {
+      /* сохранение не должно прерывать цикл */
+    }
+  }
+
+  function tick(dtMs) {
+    var state = currentState();
+    var dt = clampNum(dtMs, 0, OFFLINE_CAP_MS);
+    var gained = {};
+    var total = 0;
+    if (state && dt > 0) {
+      total = produce(state, dt, gained);
+      if (!state.stats || typeof state.stats !== 'object') state.stats = {};
+      var playtime = Number(state.stats.playtimeMs);
+      if (!isFinite(playtime) || playtime < 0) playtime = 0;
+      state.stats.playtimeMs = playtime + dt;
+      if (total > 0) {
+        var mined = Number(state.stats.mined);
+        if (!isFinite(mined) || mined < 0) mined = 0;
+        state.stats.mined = mined + total;
+      }
+      announceUnlocks(state);
+      emit('tick', { dt: dt, gained: gained, total: total, state: state });
+      emitState(state);
+    }
+    return { dt: dt, gained: gained, total: total };
+  }
+
+  function loop() {
+    if (!running) return;
+    var now = nowMs();
+    var dt = now - lastTickAt;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    lastTickAt = now;
+    if (dt > 0) tick(dt);
+    if (now - lastSaveAt >= SAVE_INTERVAL_MS) saveNow();
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    lastTickAt = nowMs();
+    if (loopId === null) {
+      loopId = global.setInterval(loop, TICK_INTERVAL_MS);
+    }
+  }
+
+  function stop() {
+    running = false;
+    if (loopId !== null) {
+      global.clearInterval(loopId);
+      loopId = null;
+    }
+    saveNow();
+  }
+
+  function applyOffline(state) {
+    var now = nowMs();
+    var last = Number(state.lastSeen);
+    if (!isFinite(last) || last <= 0) {
+      state.lastSeen = now;
+      return null;
+    }
+    var elapsed = now - last;
+    if (!isFinite(elapsed) || elapsed < OFFLINE_MIN_MS) {
+      state.lastSeen = now;
+      return null;
+    }
+    var capped = elapsed > OFFLINE_CAP_MS ? OFFLINE_CAP_MS : elapsed;
+    var gained = {};
+    var total = produce(state, capped, gained);
+    var newly = announceUnlocks(state);
+    state.lastSeen = now;
+    return {
+      elapsedMs: capped,
+      realElapsedMs: elapsed,
+      cappedMs: OFFLINE_CAP_MS,
+      gained: gained,
+      total: total,
+      unlocked: newly,
+      state: state
+    };
+  }
+
+  function findUpgrade(upgradeId) {
+    var eco = E();
+    if (!eco || typeof eco.upgrades !== 'function') return null;
+    var list = [];
+    try {
+      list = eco.upgrades() || [];
+    } catch (err) {
+      list = [];
+    }
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === upgradeId) return list[i];
+    }
+    return null;
+  }
+
+  function mine() {
+    var state = currentState();
+    var eco = E();
+    if (!state || !eco) {
+      return { ok: false, resourceId: null, amount: 0, reason: 'Игра не готова' };
+    }
+    var id = state.selected;
+    var resource = null;
+    try {
+      resource = eco.getResource(id);
+    } catch (err) {
+      resource = null;
+    }
+    if (!resource) {
+      return { ok: false, resourceId: id, amount: 0, reason: 'Неизвестный ресурс' };
+    }
+    var unlocked = false;
+    try {
+      unlocked = !!eco.isUnlocked(state, id);
+    } catch (err2) {
+      unlocked = false;
+    }
+    if (!unlocked) {
+      emit('mine', { ok: false, resourceId: id, amount: 0, reason: 'Ресурс ещё не открыт', state: state });
+      return { ok: false, resourceId: id, amount: 0, reason: 'Ресурс ещё не открыт' };
+    }
+    var capacity = 0;
+    var used = 0;
+    try {
+      capacity = Number(eco.storageCapacity(state)) || 0;
+    } catch (err3) {
+      capacity = 0;
+    }
+    try {
+      used = Number(eco.storageUsed(state)) || 0;
+    } catch (err4) {
+      used = 0;
+    }
+    var free = capacity - used;
+    if (!(free > 0)) {
+      emit('mine', { ok: false, resourceId: id, amount: 0, reason: 'Склад заполнен', state: state });
+      return { ok: false, resourceId: id, amount: 0, reason: 'Склад заполнен' };
+    }
+    var amount = 0;
+    try {
+      amount = Number(eco.manualYield(state, id));
+    } catch (err5) {
+      amount = 0;
+    }
+    if (!isFinite(amount) || amount <= 0) amount = 1;
+    if (amount > free) amount = free;
+    var resourcesMap = state.resources || (state.resources = {});
+    resourcesMap[id] = (Number(resourcesMap[id]) || 0) + amount;
+    if (!state.stats || typeof state.stats !== 'object') state.stats = {};
+    var taps = Number(state.stats.taps);
+    if (!isFinite(taps) || taps < 0) taps = 0;
+    state.stats.taps = taps + 1;
+    var mined = Number(state.stats.mined);
+    if (!isFinite(mined) || mined < 0) mined = 0;
+    state.stats.mined = mined + amount;
+    announceUnlocks(state);
+    emit('mine', { ok: true, resourceId: id, amount: amount, reason: '', state: state });
+    emitState(state);
+    return { ok: true, resourceId: id, amount: amount, reason: '' };
+  }
+
+  function sell(resourceId) {
+    var state = currentState();
+    var eco = E();
+    if (!state || !eco) {
+      return { ok: false, credits: 0, amount: 0, reason: 'Игра не готова' };
+    }
+    var resource = null;
+    try {
+      resource = eco.getResource(resourceId);
+    } catch (err) {
+      resource = null;
+    }
+    if (!resource) {
+      return { ok: false, credits: 0, amount: 0, reason: 'Неизвестный ресурс' };
+    }
+    var unlocked = false;
+    try {
+      unlocked = !!eco.isUnlocked(state, resourceId);
+    } catch (err2) {
+      unlocked = false;
+    }
+    if (!unlocked) {
+      return { ok: false, credits: 0, amount: 0, reason: 'Ресурс ещё не открыт' };
+    }
+    var resourcesMap = state.resources || (state.resources = {});
+    var amount = Number(resourcesMap[resourceId]) || 0;
+    if (!(amount > 0)) {
+      emit('sell', { ok: false, resourceId: resourceId, amount: 0, credits: 0, reason: 'Нечего продавать', state: state });
+      return { ok: false, credits: 0, amount: 0, reason: 'Нечего продавать' };
+    }
+    var credits = 0;
+    try {
+      credits = Number(eco.sellValue(state, resourceId, amount));
+    } catch (err3) {
+      credits = 0;
+    }
+    if (!isFinite(credits) || credits < 0) credits = 0;
+    resourcesMap[resourceId] = 0;
+    var totalCredits = (Number(state.credits) || 0) + credits;
+    state.credits = totalCredits;
+    if (!state.stats || typeof state.stats !== 'object') state.stats = {};
+    var earned = Number(state.stats.earned);
+    if (!isFinite(earned) || earned < 0) earned = 0;
+    state.stats.earned = earned + credits;
+    var newly = announceUnlocks(state);
+    emit('sell', {
+      ok: true,
+      resourceId: resourceId,
+      amount: amount,
+      credits: credits,
+      unlocked: newly,
+      state: state
+    });
+    emitState(state);
+    return { ok: true, credits: credits, amount: amount, reason: '' };
+  }
+
+  function sellAll() {
+    var state = currentState();
+    var eco = E();
+    if (!state || !eco) {
+      return { ok: false, credits: 0, amount: 0, reason: 'Игра не готова' };
+    }
+    var list = [];
+    try {
+      list = eco.resources() || [];
+    } catch (err) {
+      list = [];
+    }
+    var resourcesMap = state.resources || (state.resources = {});
+    var totalCredits = 0;
+    var totalAmount = 0;
+    var sold = [];
+    for (var i = 0; i < list.length; i++) {
+      var resource = list[i];
+      if (!resource || typeof resource.id !== 'string') continue;
+      var id = resource.id;
+      var unlocked = false;
+      try {
+        unlocked = !!eco.isUnlocked(state, id);
+      } catch (err2) {
+        unlocked = false;
+      }
+      if (!unlocked) continue;
+      var amount = Number(resourcesMap[id]) || 0;
+      if (!(amount > 0)) continue;
+      var credits = 0;
+      try {
+        credits = Number(eco.sellValue(state, id, amount));
+      } catch (err3) {
+        credits = 0;
+      }
+      if (!isFinite(credits) || credits < 0) credits = 0;
+      resourcesMap[id] = 0;
+      totalCredits += credits;
+      totalAmount += amount;
+      sold.push({ resourceId: id, amount: amount, credits: credits });
+    }
+    if (!(totalAmount > 0)) {
+      emit('sellAll', { ok: false, credits: 0, amount: 0, sold: [], reason: 'Склад пуст', state: state });
+      return { ok: false, credits: 0, amount: 0, reason: 'Склад пуст' };
+    }
+    state.credits = (Number(state.credits) || 0) + totalCredits;
+    if (!state.stats || typeof state.stats !== 'object') state.stats = {};
+    var earned = Number(state.stats.earned);
+    if (!isFinite(earned) || earned < 0) earned = 0;
+    state.stats.earned = earned + totalCredits;
+    var newly = announceUnlocks(state);
+    emit('sellAll', {
+      ok: true,
+      credits: totalCredits,
+      amount: totalAmount,
+      sold: sold,
+      unlocked: newly,
+      state: state
+    });
+    emitState(state);
+    return { ok: true, credits: totalCredits, amount: totalAmount, reason: '' };
+  }
+
+  function buyDrill(resourceId) {
+    var state = currentState();
+    var eco = E();
+    if (!state || !eco) {
+      return { ok: false, cost: 0, reason: 'Игра не готова' };
+    }
+    var resource = null;
+    try {
+      resource = eco.getResource(resourceId);
+    } catch (err) {
+      resource = null;
+    }
+    if (!resource) {
+      return { ok: false, cost: 0, reason: 'Неизвестный ресурс' };
+    }
+    var unlocked = false;
+    try {
+      unlocked = !!eco.isUnlocked(state, resourceId);
+    } catch (err2) {
+      unlocked = false;
+    }
+    if (!unlocked) {
+      return { ok: false, cost: 0, reason: 'Ресурс ещё не открыт' };
+    }
+    var cost = 0;
+    try {
+      cost = Number(eco.drillCost(state, resourceId));
+    } catch (err3) {
+      cost = 0;
+    }
+    if (!isFinite(cost) || cost < 0) cost = 0;
+    var credits = Number(state.credits) || 0;
+    if (credits < cost) {
+      emit('buyDrill', {
+        ok: false,
+        resourceId: resourceId,
+        cost: cost,
+        reason: 'Недостаточно кредитов',
+        state: state
+      });
+      return { ok: false, cost: cost, reason: 'Недостаточно кредитов' };
+    }
+    state.credits = credits - cost;
+    var drillsMap = state.drills || (state.drills = {});
+    drillsMap[resourceId] = (Number(drillsMap[resourceId]) || 0) + 1;
+    announceUnlocks(state);
+    emit('buyDrill', {
+      ok: true,
+      resourceId: resourceId,
+      cost: cost,
+      count: drillsMap[resourceId],
+      reason: '',
+      state: state
+    });
+    emitState(state);
+    return { ok: true, cost: cost, reason: '' };
+  }
+
+  function buyUpgrade(upgradeId) {
+    var state = currentState();
+    var eco = E();
+    if (!state || !eco) {
+      return { ok: false, cost: 0, reason: 'Игра не готова' };
+    }
+    var upgrade = findUpgrade(upgradeId);
+    if (!upgrade) {
+      return { ok: false, cost: 0, reason: 'Неизвестное улучшение' };
+    }
+    var cost = 0;
+    try {
+      cost = Number(eco.upgradeCost(state, upgradeId));
+    } catch (err) {
+      cost = 0;
+    }
+    if (!isFinite(cost)) {
+      emit('buyUpgrade', {
+        ok: false,
+        upgradeId: upgradeId,
+        cost: 0,
+        reason: 'Максимальный уровень',
+        state: state
+      });
+      return { ok: false, cost: 0, reason: 'Максимальный уровень' };
+    }
+    if (cost < 0) cost = 0;
+    var credits = Number(state.credits) || 0;
+    if (credits < cost) {
+      emit('buyUpgrade', {
+        ok: false,
+        upgradeId: upgradeId,
+        cost: cost,
+        reason: 'Недостаточно кредитов',
+        state: state
+      });
+      return { ok: false, cost: cost, reason: 'Недостаточно кредитов' };
+    }
+    state.credits = credits - cost;
+    var upgradesMap = state.upgrades || (state.upgrades = {});
+    upgradesMap[upgradeId] = (Number(upgradesMap[upgradeId]) || 0) + 1;
+    announceUnlocks(state);
+    emit('buyUpgrade', {
+      ok: true,
+      upgradeId: upgradeId,
+      cost: cost,
+      level: upgradesMap[upgradeId],
+      reason: '',
+      state: state
+    });
+    emitState(state);
+    return { ok: true, cost: cost, reason: '' };
+  }
+
+  function select(resourceId) {
+    var state = currentState();
+    var eco = E();
+    if (!state || !eco) return false;
+    var resource = null;
+    try {
+      resource = eco.getResource(resourceId);
+    } catch (err) {
+      resource = null;
+    }
+    if (!resource) {
+      emit('select', {
+        ok: false,
+        resourceId: state.selected,
+        reason: 'Неизвестный ресурс',
+        state: state
+      });
+      return false;
+    }
+    var unlocked = false;
+    try {
+      unlocked = !!eco.isUnlocked(state, resourceId);
+    } catch (err2) {
+      unlocked = false;
+    }
+    if (!unlocked) {
+      emit('select', {
+        ok: false,
+        resourceId: state.selected,
+        reason: 'Ресурс ещё не открыт',
+        state: state
+      });
+      return false;
+    }
+    state.selected = resourceId;
+    emit('select', {
+      ok: true,
+      resourceId: resourceId,
+      resource: resource,
+      reason: '',
+      state: state
+    });
+    emitState(state);
+    return true;
+  }
+
+  function subscribe(handler) {
+    if (typeof handler !== 'function') {
+      return function noop() {};
+    }
+    subscribers.push(handler);
+    return function unsubscribe() {
+      var index = subscribers.indexOf(handler);
+      if (index !== -1) subscribers.splice(index, 1);
+    };
+  }
+
+  function hardReset() {
+    var stateModule = S();
+    if (stateModule && typeof stateModule.reset === 'function') {
+      try {
+        stateModule.reset();
+      } catch (err) {
+        /* сброс не должен ломать движок */
+      }
+    }
+    var state = currentState();
+    var stamp = nowMs();
+    if (state) state.lastSeen = stamp;
+    running = false;
+    if (loopId !== null) {
+      global.clearInterval(loopId);
+      loopId = null;
+    }
+    lastTickAt = stamp;
+    lastSaveAt = stamp;
+    saveNow();
+    start();
+    emit('reset', { state: state });
+    emitState(state);
+    return state;
+  }
+
+  function init() {
+    var stateModule = S();
+    var state = null;
+    if (stateModule && typeof stateModule.load === 'function') {
+      try {
+        state = stateModule.load();
+      } catch (err) {
+        state = null;
+      }
+    }
+    if (!state) state = currentState();
+    if (!state) return null;
+    var offline = null;
+    try {
+      offline = applyOffline(state);
+    } catch (err2) {
+      offline = null;
+    }
+    lastSaveAt = nowMs();
+    start();
+    emit('ready', { state: state });
+    emitState(state);
+    if (offline && offline.total > 0) {
+      emit('offline', offline);
+    }
+    return state;
+  }
+
+  function bindLifecycle() {
+    if (lifecycleBound) return;
+    lifecycleBound = true;
+    if (typeof global.document !== 'undefined' && global.document && typeof global.document.addEventListener === 'function') {
+      global.document.addEventListener('visibilitychange', function () {
+        if (global.document.hidden) saveNow();
+      });
+    }
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('pagehide', function () {
+        saveNow();
+      });
+      global.addEventListener('beforeunload', function () {
+        saveNow();
+      });
+    }
+  }
+
+  Engine.init = init;
+  Engine.start = start;
+  Engine.stop = stop;
+  Engine.tick = tick;
+  Engine.mine = mine;
+  Engine.sell = sell;
+  Engine.sellAll = sellAll;
+  Engine.buyDrill = buyDrill;
+  Engine.buyUpgrade = buyUpgrade;
+  Engine.select = select;
+  Engine.subscribe = subscribe;
+  Engine.hardReset = hardReset;
+
+  bindLifecycle();
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var NS = window.AsteroidStation || (window.AsteroidStation = {});
+  var FX = NS.FX || (NS.FX = {});
+
+  var MAX_PARTICLES = 72;
+  var MAX_TOASTS = 3;
+  var FLOAT_LIFETIME = 1000;
+  var TOAST_LIFETIME = 2400;
+  var TOAST_LEAVE_MS = 240;
+  var PARTICLE_LIFETIME = 660;
+  var PULSE_LIFETIME = 520;
+
+  var fxLayer = null;
+  var toastHost = null;
+  var particlesAlive = 0;
+  var reducedMotion = false;
+  var pulseTimers = (typeof WeakMap === 'function') ? new WeakMap() : null;
+
+  var FLOAT_COLORS = {
+    credits: ['#ffc247', 'rgba(255,194,71,0.68)'],
+    amber: ['#ffc247', 'rgba(255,194,71,0.68)'],
+    resource: ['#45e0ff', 'rgba(69,224,255,0.68)'],
+    cyan: ['#45e0ff', 'rgba(69,224,255,0.68)'],
+    ferrite: ['#7fc4ff', 'rgba(127,196,255,0.68)'],
+    ice: ['#8fe9ff', 'rgba(143,233,255,0.68)'],
+    crystal: ['#c79cff', 'rgba(199,156,255,0.68)'],
+    muted: ['#8ea9bd', 'rgba(142,169,189,0.55)']
+  };
+
+  function clampNum(value, min, max) {
+    var util = NS.Util;
+    if (util && typeof util.clamp === 'function') {
+      return util.clamp(value, min, max);
+    }
+    var v = Number(value);
+    if (!isFinite(v)) {
+      v = min;
+    }
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function normalizeVariant(variant) {
+    if (variant === null || variant === undefined) {
+      return '';
+    }
+    return String(variant).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+  }
+
+  function viewportWidth() {
+    return Math.max(1, window.innerWidth || document.documentElement.clientWidth || 320);
+  }
+
+  function viewportHeight() {
+    return Math.max(1, window.innerHeight || document.documentElement.clientHeight || 480);
+  }
+
+  function detectReducedMotion() {
+    try {
+      if (window.matchMedia && typeof window.matchMedia === 'function') {
+        return !!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+    } catch (err) {
+      return false;
+    }
+    return false;
+  }
+
+  function ensureFxLayer() {
+    if (fxLayer && fxLayer.parentNode) {
+      return fxLayer;
+    }
+    var host = document.body || document.getElementById('app') || document.documentElement;
+    if (!host) {
+      return null;
+    }
+    var el = document.createElement('div');
+    el.className = 'fx-layer';
+    el.setAttribute('aria-hidden', 'true');
+    var s = el.style;
+    s.position = 'fixed';
+    s.left = '0';
+    s.top = '0';
+    s.right = '0';
+    s.bottom = '0';
+    s.width = '100%';
+    s.height = '100%';
+    s.margin = '0';
+    s.padding = '0';
+    s.overflow = 'hidden';
+    s.pointerEvents = 'none';
+    s.zIndex = '55';
+    s.background = 'transparent';
+    host.appendChild(el);
+    fxLayer = el;
+    return fxLayer;
+  }
+
+  function ensureToastHost() {
+    if (toastHost && toastHost.parentNode) {
+      return toastHost;
+    }
+    var el = document.getElementById('toast-layer');
+    if (!el && document.body) {
+      el = document.createElement('div');
+      el.id = 'toast-layer';
+      el.className = 'toast-layer';
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    toastHost = el || null;
+    return toastHost;
+  }
+
+  function removeNode(el) {
+    if (el && el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+  }
+
+  function floatText(text, x, y, variant) {
+    var host = ensureFxLayer();
+    if (!host) {
+      return null;
+    }
+
+    var maxX = Math.max(8, viewportWidth() - 8);
+    var maxY = Math.max(8, viewportHeight() - 8);
+    var px = clampNum(Number(x), 8, maxX);
+    var py = clampNum(Number(y), 8, maxY);
+    if (!isFinite(px)) {
+      px = viewportWidth() / 2;
+    }
+    if (!isFinite(py)) {
+      py = viewportHeight() / 2;
+    }
+
+    var kind = normalizeVariant(variant);
+    var el = document.createElement('div');
+    var cls = 'float-number fx-float';
+    if (kind === 'negative' || kind === 'danger' || kind === 'error') {
+      cls += ' is-negative';
+    }
+    el.className = cls;
+    if (kind) {
+      el.setAttribute('data-variant', kind);
+    }
+    el.textContent = (text === null || text === undefined) ? '' : String(text);
+
+    var s = el.style;
+    s.position = 'absolute';
+    s.left = px.toFixed(1) + 'px';
+    s.top = py.toFixed(1) + 'px';
+    s.right = 'auto';
+    s.bottom = 'auto';
+    s.marginLeft = (Math.random() * 22 - 11).toFixed(1) + 'px';
+    s.pointerEvents = 'none';
+    s.zIndex = '5';
+
+    var palette = FLOAT_COLORS[kind];
+    if (palette) {
+      s.color = palette[0];
+      s.textShadow = '0 0 12px ' + palette[1] + ', 0 2px 6px rgba(0,0,0,0.6)';
+    }
+
+    host.appendChild(el);
+
+    var done = false;
+    var timer = null;
+
+    function onEnd(ev) {
+      if (ev && ev.target !== el) {
+        return;
+      }
+      cleanup();
+    }
+
+    function cleanup() {
+      if (done) {
+        return;
+      }
+      done = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      el.removeEventListener('animationend', onEnd);
+      removeNode(el);
+    }
+
+    el.addEventListener('animationend', onEnd);
+    timer = setTimeout(cleanup, FLOAT_LIFETIME);
+    return el;
+  }
+
+  function spawnParticle(host, px, py, color, distanceScale) {
+    var el = document.createElement('span');
+    el.className = 'fx-particle';
+    var size = 3 + Math.random() * 4;
+    var s = el.style;
+    s.position = 'absolute';
+    s.left = px.toFixed(1) + 'px';
+    s.top = py.toFixed(1) + 'px';
+    s.width = size.toFixed(1) + 'px';
+    s.height = size.toFixed(1) + 'px';
+    s.marginLeft = (-size / 2).toFixed(1) + 'px';
+    s.marginTop = (-size / 2).toFixed(1) + 'px';
+    s.borderRadius = '50%';
+    s.background = color;
+    s.boxShadow = '0 0 8px ' + color;
+    s.opacity = '0.95';
+    s.pointerEvents = 'none';
+    s.willChange = 'transform, opacity';
+    s.transform = 'translate(0px, 0px) scale(0.7)';
+    s.transition = 'transform 560ms cubic-bezier(0.16, 0.72, 0.32, 1), opacity 560ms ease-out';
+
+    host.appendChild(el);
+    particlesAlive += 1;
+
+    var angle = Math.random() * Math.PI * 2;
+    var dist = (26 + Math.random() * 54) * distanceScale;
+    var dx = Math.cos(angle) * dist;
+    var dy = Math.sin(angle) * dist - 8;
+
+    var raf = (typeof window.requestAnimationFrame === 'function')
+      ? window.requestAnimationFrame.bind(window)
+      : function (cb) { return setTimeout(cb, 16); };
+
+    raf(function () {
+      el.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(0.15)';
+      el.style.opacity = '0';
+    });
+
+    var removed = false;
+    var timer = setTimeout(cleanup, PARTICLE_LIFETIME);
+
+    function onEnd(ev) {
+      if (ev && ev.target !== el) {
+        return;
+      }
+      cleanup();
+    }
+
+    function cleanup() {
+      if (removed) {
+        return;
+      }
+      removed = true;
+      clearTimeout(timer);
+      el.removeEventListener('transitionend', onEnd);
+      removeNode(el);
+      particlesAlive = Math.max(0, particlesAlive - 1);
+    }
+
+    el.addEventListener('transitionend', onEnd);
+  }
+
+  function burst(x, y, color) {
+    var host = ensureFxLayer();
+    if (!host) {
+      return 0;
+    }
+
+    var maxX = Math.max(1, viewportWidth());
+    var maxY = Math.max(1, viewportHeight());
+    var px = clampNum(Number(x), 0, maxX);
+    var py = clampNum(Number(y), 0, maxY);
+    if (!isFinite(px)) {
+      px = maxX / 2;
+    }
+    if (!isFinite(py)) {
+      py = maxY / 2;
+    }
+
+    var tone = (color === null || color === undefined || color === '')
+      ? '#45e0ff'
+      : String(color);
+
+    var count = reducedMotion ? 4 : 12;
+    var free = MAX_PARTICLES - particlesAlive;
+    if (free <= 0) {
+      return 0;
+    }
+    if (count > free) {
+      count = free;
+    }
+
+    var scale = reducedMotion ? 0.5 : 1;
+    for (var i = 0; i < count; i += 1) {
+      spawnParticle(host, px, py, tone, scale);
+    }
+    return count;
+  }
+
+  function pulse(element) {
+    if (!element || !element.classList) {
+      return;
+    }
+    var cls = 'is-flash';
+
+    if (pulseTimers) {
+      var existing = pulseTimers.get(element);
+      if (existing) {
+        clearTimeout(existing);
+        pulseTimers.delete(element);
+      }
+    }
+
+    element.classList.remove(cls);
+    void element.offsetWidth;
+    element.classList.add(cls);
+
+    var timer = setTimeout(function () {
+      element.classList.remove(cls);
+      if (pulseTimers) {
+        pulseTimers.delete(element);
+      }
+    }, PULSE_LIFETIME);
+
+    if (pulseTimers) {
+      pulseTimers.set(element, timer);
+    }
+  }
+
+  function toast(text, variant) {
+    var host = ensureToastHost();
+    if (!host) {
+      return null;
+    }
+
+    var kind = normalizeVariant(variant);
+    var el = document.createElement('div');
+    var cls = 'toast';
+    if (kind === 'error' || kind === 'danger') {
+      cls += ' is-error toast--error';
+    } else if (kind === 'warn' || kind === 'warning') {
+      cls += ' is-warn toast--warn';
+    } else if (kind === 'success' || kind === 'ok') {
+      cls += ' is-success toast--success';
+    }
+    el.className = cls;
+    if (kind) {
+      el.setAttribute('data-type', kind);
+    }
+    el.setAttribute('role', 'status');
+    el.textContent = (text === null || text === undefined) ? '' : String(text);
+
+    while (host.children.length >= MAX_TOASTS) {
+      var oldest = host.firstElementChild || host.firstChild;
+      if (!oldest) {
+        break;
+      }
+      removeNode(oldest);
+    }
+
+    host.appendChild(el);
+
+    var removed = false;
+    var leaveTimer = null;
+    var removeTimer = null;
+
+    function cleanup() {
+      if (removed) {
+        return;
+      }
+      removed = true;
+      if (leaveTimer !== null) {
+        clearTimeout(leaveTimer);
+        leaveTimer = null;
+      }
+      if (removeTimer !== null) {
+        clearTimeout(removeTimer);
+        removeTimer = null;
+      }
+      removeNode(el);
+    }
+
+    leaveTimer = setTimeout(function () {
+      leaveTimer = null;
+      if (!el.parentNode) {
+        cleanup();
+        return;
+      }
+      el.classList.add('is-leaving');
+      removeTimer = setTimeout(cleanup, TOAST_LEAVE_MS);
+    }, TOAST_LIFETIME);
+
+    return el;
+  }
+
+  function vibrate(ms) {
+    var duration = clampNum(Number(ms), 0, 600);
+    if (!duration || !isFinite(duration)) {
+      return false;
+    }
+    try {
+      var nav = window.navigator;
+      if (nav && typeof nav.vibrate === 'function') {
+        return !!nav.vibrate(Math.round(duration));
+      }
+    } catch (err) {
+      return false;
+    }
+    return false;
+  }
+
+  function init() {
+    reducedMotion = detectReducedMotion();
+    ensureFxLayer();
+    ensureToastHost();
+    return FX;
+  }
+
+  FX.init = init;
+  FX.floatText = floatText;
+  FX.burst = burst;
+  FX.pulse = pulse;
+  FX.toast = toast;
+  FX.vibrate = vibrate;
+}());
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var AS = window.AsteroidStation || (window.AsteroidStation = {});
+  var View = AS.View || (AS.View = {});
+
+  var TABS = ['mine', 'shop', 'market', 'stats'];
+
+  var STAT_ROWS = [
+    { key: 'taps', label: 'Касаний' },
+    { key: 'mined', label: 'Добыто руды' },
+    { key: 'earned', label: 'Заработано' },
+    { key: 'playtime', label: 'Наиграно' },
+    { key: 'drills', label: 'Буров куплено' },
+    { key: 'storage', label: 'Занято склада' }
+  ];
+
+  var dom = {};
+  var chipRefs = {};
+  var drillRefs = {};
+  var upgradeRefs = {};
+  var marketRefs = {};
+  var statsRefs = {};
+
+  var activeTab = 'mine';
+  var scrollMemory = { mine: 0, shop: 0, market: 0, stats: 0 };
+  var mounted = false;
+
+  /* ---------- Внутренние помощники ---------- */
+
+  function eco() {
+    return AS.Economy || {};
+  }
+
+  function getState() {
+    if (AS.State && typeof AS.State.get === 'function') {
+      var s = AS.State.get();
+      if (s && typeof s === 'object') return s;
+    }
+    return {};
+  }
+
+  function num(v) {
+    return (typeof v === 'number' && isFinite(v)) ? v : 0;
+  }
+
+  function fmt(v) {
+    var u = AS.Util;
+    if (u && typeof u.format === 'function') {
+      try { return String(u.format(v)); } catch (err) { /* fallback ниже */ }
+    }
+    return String(Math.round(num(v)));
+  }
+
+  function fmtTime(ms) {
+    var u = AS.Util;
+    if (u && typeof u.formatTime === 'function') {
+      try { return String(u.formatTime(ms)); } catch (err) { /* fallback ниже */ }
+    }
+    return String(Math.round(num(ms) / 1000)) + ' с';
+  }
+
+  function nowMs() {
+    var u = AS.Util;
+    if (u && typeof u.now === 'function') {
+      try { return num(u.now()); } catch (err) { /* fallback ниже */ }
+    }
+    return Date.now();
+  }
+
+  function fmtSmall(v) {
+    var n = num(v);
+    if (Math.abs(n) >= 1000) return fmt(n);
+    if (Math.abs(n - Math.round(n)) < 0.005) return String(Math.round(n));
+    return (Math.round(n * 100) / 100).toFixed(2);
+  }
+
+  function money(v) {
+    return fmt(v) + ' ₡';
+  }
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function toArray(value) {
+    var out = [];
+    if (Array.isArray(value)) return value.slice();
+    if (value && typeof value === 'object') {
+      for (var k in value) {
+        if (Object.prototype.hasOwnProperty.call(value, k)) out.push(value[k]);
+      }
+    }
+    return out;
+  }
+
+  function resourceList() {
+    var e = eco();
+    if (typeof e.resources === 'function') {
+      try { return toArray(e.resources()); } catch (err) { return []; }
+    }
+    return [];
+  }
+
+  function upgradeList() {
+    var e = eco();
+    if (typeof e.upgrades === 'function') {
+      try { return toArray(e.upgrades()); } catch (err) { return []; }
+    }
+    return [];
+  }
+
+  function getRes(id) {
+    var e = eco();
+    if (typeof e.getResource === 'function') {
+      try {
+        var r = e.getResource(id);
+        if (r) return r;
+      } catch (err) { /* ищем в списке */ }
+    }
+    var list = resourceList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function isUnlocked(st, id) {
+    var e = eco();
+    if (typeof e.isUnlocked === 'function') {
+      try { return !!e.isUnlocked(st, id); } catch (err) { return true; }
+    }
+    return true;
+  }
+
+  function resAmount(st, id) {
+    if (st && st.resources && typeof st.resources[id] === 'number') return num(st.resources[id]);
+    return 0;
+  }
+
+  function drillOwned(st, id) {
+    if (st && st.drills && typeof st.drills[id] === 'number') return num(st.drills[id]);
+    return 0;
+  }
+
+  function upgradeLevel(st, up) {
+    if (st && st.upgrades && typeof st.upgrades[up.id] === 'number') return num(st.upgrades[up.id]);
+    if (up && typeof up.level === 'number') return num(up.level);
+    return 0;
+  }
+
+  function setDisabled(button, card, disabled) {
+    if (button) {
+      if (disabled) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
+    if (card) {
+      if (disabled) card.setAttribute('data-affordable', 'false');
+      else card.removeAttribute('data-affordable');
+    }
+  }
+
+  /* ---------- Построение статических списков ---------- */
+
+  function buildResourceChips() {
+    var host = dom.resourceTabs;
+    if (!host) return;
+    host.innerHTML = '';
+    chipRefs = {};
+
+    var list = resourceList();
+    for (var i = 0; i < list.length; i++) {
+      var res = list[i];
+      if (!res || !res.id) continue;
+
+      var chip = make('button', 'resource-chip');
+      chip.type = 'button';
+      chip.setAttribute('role', 'tab');
+      chip.setAttribute('data-action', 'select-resource');
+      chip.setAttribute('data-resource', res.id);
+      chip.setAttribute('aria-selected', 'false');
+      if (res.color) chip.style.setProperty('--chip-color', res.color);
+
+      var head = make('span', 'chip-head');
+      head.style.display = 'flex';
+      head.style.alignItems = 'center';
+      head.style.justifyContent = 'center';
+      head.style.gap = '5px';
+      head.style.maxWidth = '100%';
+
+      var dot = make('span', 'chip-dot');
+      if (res.color) dot.style.background = res.color;
+
+      var name = make('span', 'chip-name', res.name || res.id);
+      var value = make('span', 'chip-amount', '0');
+
+      head.appendChild(dot);
+      head.appendChild(name);
+      chip.appendChild(head);
+      chip.appendChild(value);
+      host.appendChild(chip);
+
+      chipRefs[res.id] = { root: chip, dot: dot, name: name, value: value, res: res };
+    }
+  }
+
+  function buildDrillCards() {
+    var host = dom.drillsList;
+    if (!host) return;
+    host.innerHTML = '';
+    drillRefs = {};
+
+    var list = resourceList();
+    for (var i = 0; i < list.length; i++) {
+      var res = list[i];
+      if (!res || !res.id) continue;
+
+      var card = make('div', 'card drill-card');
+      card.setAttribute('data-resource', res.id);
+
+      var row = make('div', 'card-row');
+      var title = make('strong', 'card-title', res.name || res.id);
+      var level = make('span', 'badge', '×0');
+      row.appendChild(title);
+      row.appendChild(level);
+
+      var desc = make('p', 'card-desc', '');
+
+      var button = make('button', 'buy-button');
+      button.type = 'button';
+      button.setAttribute('data-action', 'buy-drill');
+      button.setAttribute('data-resource', res.id);
+      var label = make('span', 'buy-label', 'Купить');
+      button.appendChild(label);
+
+      card.appendChild(row);
+      card.appendChild(desc);
+      card.appendChild(button);
+      host.appendChild(card);
+
+      drillRefs[res.id] = {
+        root: card,
+        title: title,
+        level: level,
+        desc: desc,
+        button: button,
+        label: label,
+        res: res
+      };
+    }
+  }
+
+  function buildUpgradeCards() {
+    var host = dom.upgradesList;
+    if (!host) return;
+    host.innerHTML = '';
+    upgradeRefs = {};
+
+    var list = upgradeList();
+    for (var i = 0; i < list.length; i++) {
+      var up = list[i];
+      if (!up || !up.id) continue;
+
+      var card = make('div', 'card upgrade-card');
+      card.setAttribute('data-upgrade', up.id);
+
+      var row = make('div', 'card-row');
+      var title = make('strong', 'card-title', up.name || up.id);
+      var level = make('span', 'badge', 'Ур. 0');
+      row.appendChild(title);
+      row.appendChild(level);
+
+      var desc = make('p', 'card-desc', up.description || '');
+
+      var valueRow = make('div', 'card-row');
+      var value = make('span', 'card-value', '');
+      valueRow.appendChild(value);
+
+      var button = make('button', 'buy-button');
+      button.type = 'button';
+      button.setAttribute('data-action', 'buy-upgrade');
+      button.setAttribute('data-upgrade', up.id);
+      var label = make('span', 'buy-label', 'Улучшить');
+      button.appendChild(label);
+
+      card.appendChild(row);
+      card.appendChild(desc);
+      card.appendChild(valueRow);
+      card.appendChild(button);
+      host.appendChild(card);
+
+      upgradeRefs[up.id] = {
+        root: card,
+        title: title,
+        level: level,
+        desc: desc,
+        value: value,
+        button: button,
+        label: label,
+        up: up
+      };
+    }
+  }
+
+  function buildMarketRows() {
+    var host = dom.marketList;
+    if (!host) return;
+    host.innerHTML = '';
+    marketRefs = {};
+
+    var list = resourceList();
+    for (var i = 0; i < list.length; i++) {
+      var res = list[i];
+      if (!res || !res.id) continue;
+
+      var card = make('div', 'card market-row');
+      card.setAttribute('data-resource', res.id);
+
+      var row = make('div', 'card-row');
+      var title = make('strong', 'card-title', res.name || res.id);
+      var price = make('span', 'card-value', '0 ₡');
+      row.appendChild(title);
+      row.appendChild(price);
+
+      var desc = make('p', 'card-desc', '');
+
+      var button = make('button', 'buy-button');
+      button.type = 'button';
+      button.setAttribute('data-action', 'sell');
+      button.setAttribute('data-resource', res.id);
+      var label = make('span', 'buy-label', 'Продать');
+      button.appendChild(label);
+
+      card.appendChild(row);
+      card.appendChild(desc);
+      card.appendChild(button);
+      host.appendChild(card);
+
+      marketRefs[res.id] = {
+        root: card,
+        title: title,
+        price: price,
+        desc: desc,
+        button: button,
+        label: label,
+        res: res
+      };
+    }
+  }
+
+  function buildStatsRows() {
+    var host = dom.statsList;
+    if (!host) return;
+    host.innerHTML = '';
+    statsRefs = {};
+
+    for (var i = 0; i < STAT_ROWS.length; i++) {
+      var def = STAT_ROWS[i];
+      var row = make('div', 'stat-row');
+      row.setAttribute('data-stat', def.key);
+      var label = make('span', 'stat-label', def.label);
+      var value = make('b', 'stat-value', '0');
+      row.appendChild(label);
+      row.appendChild(value);
+      host.appendChild(row);
+      statsRefs[def.key] = { root: row, label: label, value: value };
+    }
+  }
+
+  /* ---------- Публичный API ---------- */
+
+  View.mount = function mount() {
+    var doc = document;
+
+    dom.credits = doc.getElementById('credits-value');
+    dom.storageLabel = doc.getElementById('storage-label');
+    dom.storageFill = doc.getElementById('storage-fill');
+    dom.screens = doc.getElementById('screens');
+    dom.resourceTabs = doc.getElementById('resource-tabs');
+    dom.mineButton = doc.getElementById('mine-button');
+    dom.mineGain = doc.getElementById('mine-gain');
+    dom.minePower = doc.getElementById('mine-power');
+    dom.drillsList = doc.getElementById('drills-list');
+    dom.upgradesList = doc.getElementById('upgrades-list');
+    dom.marketList = doc.getElementById('market-list');
+    dom.statsList = doc.getElementById('stats-list');
+    dom.tabbar = doc.getElementById('tabbar');
+
+    dom.tabs = {};
+    dom.screenEls = {};
+
+    var i;
+    for (i = 0; i < TABS.length; i++) {
+      var name = TABS[i];
+      var tabNode = doc.getElementById('tab-' + name);
+      if (tabNode) dom.tabs[name] = tabNode;
+      var screenNode = doc.getElementById('screen-' + name);
+      if (screenNode) dom.screenEls[name] = screenNode;
+    }
+
+    if (dom.tabbar) {
+      var tabNodes = dom.tabbar.querySelectorAll('[data-tab]');
+      for (i = 0; i < tabNodes.length; i++) {
+        var tn = tabNodes[i];
+        var tname = tn.getAttribute('data-tab');
+        if (tname && !dom.tabs[tname]) dom.tabs[tname] = tn;
+      }
+    }
+
+    if (dom.screens) {
+      var screenNodes = dom.screens.querySelectorAll('[data-screen]');
+      for (i = 0; i < screenNodes.length; i++) {
+        var sn = screenNodes[i];
+        var sname = sn.getAttribute('data-screen');
+        if (sname && !dom.screenEls[sname]) dom.screenEls[sname] = sn;
+      }
+    }
+
+    buildResourceChips();
+    buildDrillCards();
+    buildUpgradeCards();
+    buildMarketRows();
+    buildStatsRows();
+
+    mounted = true;
+
+    View.setTab(activeTab);
+    View.render();
+  };
+
+  View.render = function render() {
+    if (!mounted) {
+      View.mount();
+      return;
+    }
+    View.renderHud();
+    View.renderResources();
+    View.renderShop();
+    View.renderMarket();
+    View.renderStats();
+  };
+
+  View.renderHud = function renderHud() {
+    var st = getState();
+    var e = eco();
+
+    if (dom.credits) dom.credits.textContent = fmt(num(st.credits));
+
+    var capacity = 0;
+    var used = 0;
+    if (typeof e.storageCapacity === 'function') {
+      try { capacity = num(e.storageCapacity(st)); } catch (err) { capacity = 0; }
+    }
+    if (typeof e.storageUsed === 'function') {
+      try { used = num(e.storageUsed(st)); } catch (err) { used = 0; }
+    }
+    if (capacity < 0) capacity = 0;
+    if (used < 0) used = 0;
+
+    var percent = capacity > 0 ? (used / capacity) * 100 : 0;
+    if (percent > 100) percent = 100;
+    if (percent < 0) percent = 0;
+
+    if (dom.storageLabel) {
+      dom.storageLabel.textContent = 'Склад ' + fmt(used) + ' / ' + fmt(capacity);
+    }
+
+    if (dom.storageFill) {
+      dom.storageFill.style.width = percent.toFixed(1) + '%';
+      var level = percent >= 100 ? 'full' : (percent >= 80 ? 'warn' : 'ok');
+      dom.storageFill.classList.toggle('is-warn', level === 'warn');
+      dom.storageFill.classList.toggle('is-full', level === 'full');
+      dom.storageFill.setAttribute('data-level', level);
+    }
+  };
+
+  View.renderResources = function renderResources() {
+    var st = getState();
+    var e = eco();
+    var list = resourceList();
+    var i;
+
+    for (i = 0; i < list.length; i++) {
+      var res = list[i];
+      if (!res || !res.id) continue;
+      var ref = chipRefs[res.id];
+      if (!ref) continue;
+
+      var unlocked = isUnlocked(st, res.id);
+      var selected = st.selected === res.id;
+      var amount = resAmount(st, res.id);
+
+      ref.root.classList.toggle('is-locked', !unlocked);
+      ref.root.classList.toggle('is-active', unlocked && selected);
+      ref.root.setAttribute('aria-selected', unlocked && selected ? 'true' : 'false');
+
+      if (!unlocked) {
+        var need = num(res.unlockEarned);
+        ref.root.setAttribute('aria-disabled', 'true');
+        ref.value.textContent = '🔒 ' + fmt(need) + ' ₡';
+        ref.root.setAttribute('title', 'Откроется при заработке ' + fmt(need) + ' ₡');
+        ref.root.setAttribute('aria-label', (res.name || res.id) + ': откроется при заработке ' + fmt(need) + ' кредитов');
+      } else {
+        ref.root.removeAttribute('aria-disabled');
+        ref.root.removeAttribute('title');
+        ref.root.setAttribute('aria-label', (res.name || res.id) + ': ' + fmt(amount) + ' на складе');
+        ref.value.textContent = fmt(amount);
+      }
+    }
+
+    var selectedId = st.selected;
+    if (!selectedId || !getRes(selectedId)) {
+      selectedId = list.length > 0 && list[0] ? list[0].id : 'ferrite';
+    }
+
+    var power = 0;
+    if (typeof e.manualYield === 'function') {
+      try { power = num(e.manualYield(st, selectedId)); } catch (err) { power = 0; }
+    }
+
+    if (dom.minePower) dom.minePower.textContent = fmt(power);
+    if (dom.mineGain) dom.mineGain.textContent = '+' + fmt(power);
+
+    if (dom.mineButton) {
+      dom.mineButton.setAttribute('data-resource', selectedId);
+      var selRes = getRes(selectedId);
+      if (selRes && selRes.color) dom.mineButton.style.setProperty('--chip-color', selRes.color);
+      var lockedSel = !isUnlocked(st, selectedId);
+      if (lockedSel) dom.mineButton.setAttribute('aria-disabled', 'true');
+      else dom.mineButton.removeAttribute('aria-disabled');
+    }
+  };
+
+  View.renderShop = function renderShop() {
+    var st = getState();
+    var e = eco();
+    var credits = num(st.credits);
+    var list = resourceList();
+    var i;
+
+    for (i = 0; i < list.length; i++) {
+      var res = list[i];
+      if (!res || !res.id) continue;
+      var ref = drillRefs[res.id];
+      if (!ref) continue;
+
+      var unlocked = isUnlocked(st, res.id);
+      var owned = drillOwned(st, res.id);
+      var cost = 0;
+      var rate = 0;
+
+      if (typeof e.drillCost === 'function') {
+        try { cost = num(e.drillCost(st, res.id)); } catch (err) { cost = 0; }
+      }
+      if (typeof e.drillRate === 'function') {
+        try { rate = num(e.drillRate(st, res.id)); } catch (err) { rate = 0; }
+      }
+
+      ref.level.textContent = '×' + fmt(owned);
+      ref.label.textContent = 'Купить · ' + money(cost);
+
+      var blocked = false;
+      var descText;
+
+      if (!unlocked) {
+        blocked = true;
+        descText = '🔒 Откроется при заработке ' + money(num(res.unlockEarned));
+        ref.root.classList.add('is-locked');
+        ref.root.classList.remove('is-unaffordable');
+      } else {
+        ref.root.classList.remove('is-locked');
+        descText = 'Буров: ' + fmt(owned) + ' · Добыча: ' + fmtSmall(rate) + '/с';
+        if (credits < cost) {
+          blocked = true;
+          descText += ' · Не хватает ' + money(cost - credits);
+          ref.root.classList.add('is-unaffordable');
+        } else {
+          ref.root.classList.remove('is-unaffordable');
+        }
+      }
+
+      ref.desc.textContent = descText;
+      setDisabled(ref.button, ref.root, blocked);
+    }
+
+    var ulist = upgradeList();
+    for (i = 0; i < ulist.length; i++) {
+      var up = ulist[i];
+      if (!up || !up.id) continue;
+      var uref = upgradeRefs[up.id];
+      if (!uref) continue;
+
+      var level = upgradeLevel(st, up);
+      var ucost = 0;
+      var uval = 0;
+
+      if (typeof e.upgradeCost === 'function') {
+        try { ucost = num(e.upgradeCost(st, up.id)); } catch (err) { ucost = 0; }
+      }
+      if (typeof e.upgradeValue === 'function') {
+        try { uval = e.upgradeValue(st, up.id); } catch (err) { uval = 0; }
+      }
+
+      uref.level.textContent = 'Ур. ' + fmt(level);
+      uref.desc.textContent = up.description || '';
+      uref.value.textContent = 'Сейчас: ' + fmtSmall(uval);
+      uref.label.textContent = 'Улучшить · ' + money(ucost);
+
+      var ublocked = credits < ucost;
+      if (ublocked) {
+        uref.root.classList.add('is-unaffordable');
+        uref.value.textContent = 'Сейчас: ' + fmtSmall(uval) + ' · Не хватает ' + money(ucost - credits);
+      } else {
+        uref.root.classList.remove('is-unaffordable');
+      }
+      setDisabled(uref.button, uref.root, ublocked);
+    }
+  };
+
+  View.renderMarket = function renderMarket() {
+    var st = getState();
+    var e = eco();
+    var time = nowMs();
+    var list = resourceList();
+    var i;
+
+    for (i = 0; i < list.length; i++) {
+      var res = list[i];
+      if (!res || !res.id) continue;
+      var ref = marketRefs[res.id];
+      if (!ref) continue;
+
+      var unlocked = isUnlocked(st, res.id);
+      var amount = resAmount(st, res.id);
+      var price = num(res.basePrice);
+
+      if (typeof e.priceAt === 'function') {
+        try { price = num(e.priceAt(res.id, time)); } catch (err) { price = num(res.basePrice); }
+      }
+
+      var total = price * amount;
+      if (typeof e.sellValue === 'function') {
+        try { total = num(e.sellValue(st, res.id, amount)); } catch (err) { total = price * amount; }
+      }
+
+      ref.price.textContent = money(price);
+
+      if (!unlocked) {
+        ref.root.classList.add('is-locked');
+        ref.root.classList.remove('is-unaffordable');
+        ref.desc.textContent = '🔒 Откроется при заработке ' + money(num(res.unlockEarned));
+        ref.label.textContent = 'Заблокировано';
+        setDisabled(ref.button, ref.root, true);
+      } else {
+        ref.root.classList.remove('is-locked');
+        ref.desc.textContent = 'На складе: ' + fmt(amount) + ' · Цена меняется';
+        if (amount <= 0) {
+          ref.root.classList.add('is-unaffordable');
+          ref.label.textContent = 'Нет руды';
+          setDisabled(ref.button, ref.root, true);
+        } else {
+          ref.root.classList.remove('is-unaffordable');
+          ref.label.textContent = 'Продать всё · ' + money(total);
+          setDisabled(ref.button, ref.root, false);
+        }
+      }
+    }
+  };
+
+  View.renderStats = function renderStats() {
+    var st = getState();
+    var e = eco();
+    var stats = st.stats || {};
+
+    var totalDrills = 0;
+    if (st.drills && typeof st.drills === 'object') {
+      for (var key in st.drills) {
+        if (Object.prototype.hasOwnProperty.call(st.drills, key)) {
+          totalDrills += num(st.drills[key]);
+        }
+      }
+    }
+
+    var capacity = 0;
+    var used = 0;
+    if (typeof e.storageCapacity === 'function') {
+      try { capacity = num(e.storageCapacity(st)); } catch (err) { capacity = 0; }
+    }
+    if (typeof e.storageUsed === 'function') {
+      try { used = num(e.storageUsed(st)); } catch (err) { used = 0; }
+    }
+
+    var values = {
+      taps: fmt(num(stats.taps)),
+      mined: fmt(num(stats.mined)),
+      earned: money(num(stats.earned)),
+      playtime: fmtTime(num(stats.playtimeMs)),
+      drills: fmt(totalDrills),
+      storage: fmt(used) + ' / ' + fmt(capacity)
+    };
+
+    for (var i = 0; i < STAT_ROWS.length; i++) {
+      var def = STAT_ROWS[i];
+      var ref = statsRefs[def.key];
+      if (!ref) continue;
+      var v = values[def.key];
+      ref.value.textContent = v === undefined || v === null ? '0' : String(v);
+    }
+  };
+
+  View.setTab = function setTab(name) {
+    var target = TABS.indexOf(name) >= 0 ? name : 'mine';
+
+    if (dom.screens && mounted) {
+      scrollMemory[activeTab] = dom.screens.scrollTop || 0;
+    }
+
+    activeTab = target;
+
+    var i;
+    for (i = 0; i < TABS.length; i++) {
+      var n = TABS[i];
+      var isTarget = n === target;
+
+      var screenNode = dom.screenEls ? dom.screenEls[n] : null;
+      if (screenNode) screenNode.classList.toggle('is-active', isTarget);
+
+      var tabNode = dom.tabs ? dom.tabs[n] : null;
+      if (tabNode) {
+        tabNode.classList.toggle('is-active', isTarget);
+        tabNode.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      }
+    }
+
+    if (dom.screens) {
+      var y = scrollMemory[target];
+      dom.screens.scrollTop = typeof y === 'number' && y > 0 ? y : 0;
+    }
+
+    return target;
+  };
+
+  View.getTab = function getTab() {
+    return activeTab;
+  };
+})();
+</script>
+<script>
+(function (window, document) {
+  'use strict';
+
+  var NS = window.AsteroidStation = window.AsteroidStation || {};
+  var Controls = NS.Controls || (NS.Controls = {});
+
+  var TAB_ORDER = ['mine', 'shop', 'market', 'stats'];
+  var MINE_GUARD_MS = 700;
+  var RESET_CONFIRM_MS = 4500;
+  var DEFAULT_ACCENT = '#5fe3ff';
+
+  var inited = false;
+  var renderQueued = false;
+  var resetArmed = false;
+  var resetTimer = null;
+  var lastMineAt = 0;
+
+  /* ------------------------------------------------------------------ */
+  /*  вспомогательные обёртки над зависимостями                          */
+  /* ------------------------------------------------------------------ */
+
+  function reportError(err) {
+    if (window.console && typeof window.console.warn === 'function') {
+      window.console.warn('[AsteroidStation.Controls]', err);
+    }
+  }
+
+  function callEngine(name, arg) {
+    var eng = NS.Engine;
+    if (!eng || typeof eng[name] !== 'function') return undefined;
+    try {
+      return eng[name](arg);
+    } catch (err) {
+      reportError(err);
+      return undefined;
+    }
+  }
+
+  function fx(name, a, b, c, d) {
+    var f = NS.FX;
+    if (!f || typeof f[name] !== 'function') return;
+    try {
+      f[name](a, b, c, d);
+    } catch (err) {
+      reportError(err);
+    }
+  }
+
+  function render() {
+    var v = NS.View;
+    if (!v || typeof v.render !== 'function') return;
+    try {
+      v.render();
+    } catch (err) {
+      reportError(err);
+    }
+  }
+
+  function queueRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        renderQueued = false;
+        render();
+      });
+    } else {
+      window.setTimeout(function () {
+        renderQueued = false;
+        render();
+      }, 60);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  работа с DOM                                                       */
+  /* ------------------------------------------------------------------ */
+
+  function closestAttr(node, attr) {
+    var el = node;
+    if (el && el.nodeType === 3) el = el.parentNode;
+    while (el && el.nodeType === 1) {
+      if (el.hasAttribute && el.hasAttribute(attr)) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+
+  function dataOf(el) {
+    var out = {};
+    if (!el) return out;
+    if (el.dataset) return el.dataset;
+    var attrs = el.attributes || [];
+    for (var i = 0; i < attrs.length; i++) {
+      var attr = attrs[i];
+      if (!attr || attr.name.indexOf('data-') !== 0) continue;
+      var key = attr.name.slice(5).replace(/-([a-z0-9])/g, function (m, ch) {
+        return ch.toUpperCase();
+      });
+      out[key] = attr.value;
+    }
+    return out;
+  }
+
+  function pick(dataset, keys) {
+    if (!dataset) return '';
+    for (var i = 0; i < keys.length; i++) {
+      var value = dataset[keys[i]];
+      if (value !== undefined && value !== null && value !== '') return String(value);
+    }
+    return '';
+  }
+
+  function normalize(value) {
+    return String(value == null ? '' : value).toLowerCase().replace(/[\s_\-]+/g, '');
+  }
+
+  function normalizeTab(name) {
+    var key = normalize(name);
+    for (var i = 0; i < TAB_ORDER.length; i++) {
+      if (TAB_ORDER[i] === key) return key;
+    }
+    return 'mine';
+  }
+
+  function elementFromEvent(event) {
+    if (!event) return null;
+    var target = event.target || event.currentTarget;
+    return closestAttr(target, 'data-action');
+  }
+
+  function rectPoint(el) {
+    if (el && typeof el.getBoundingClientRect === 'function') {
+      var r = el.getBoundingClientRect();
+      return {
+        x: r.left + r.width / 2,
+        y: r.top + r.height / 2
+      };
+    }
+    return {
+      x: Math.round((window.innerWidth || 320) / 2),
+      y: Math.round((window.innerHeight || 640) * 0.62)
+    };
+  }
+
+  function eventPoint(event, el) {
+    var x = null;
+    var y = null;
+    if (event) {
+      if (typeof event.clientX === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
+        x = event.clientX;
+        y = event.clientY;
+      } else {
+        var list = event.changedTouches || event.touches;
+        if (list && list.length) {
+          x = list[0].clientX;
+          y = list[0].clientY;
+        }
+      }
+    }
+    if (x === null || y === null) {
+      var p = rectPoint(el);
+      x = p.x;
+      y = p.y;
+    }
+    x += (Math.random() - 0.5) * 26;
+    y += (Math.random() - 0.5) * 20;
+    return {
+      x: Math.round(x),
+      y: Math.round(y)
+    };
+  }
+
+  function creditsText() {
+    var el = document.getElementById('credits-value');
+    return el && typeof el.textContent === 'string' ? el.textContent.trim() : '';
+  }
+
+  function mineGainText() {
+    var el = document.getElementById('mine-gain');
+    if (!el || typeof el.textContent !== 'string') return '';
+    var text = el.textContent.replace(/\s+/g, ' ').trim();
+    return text;
+  }
+
+  function accentColor() {
+    var selectors = [
+      '#resource-tabs .is-active',
+      '#resource-tabs [aria-selected="true"]',
+      '#resource-tabs .resource-tab.is-active',
+      '#resource-tabs .resource-chip.is-active'
+    ];
+    var node = null;
+    for (var i = 0; i < selectors.length && !node; i++) {
+      try {
+        node = document.querySelector(selectors[i]);
+      } catch (err) {
+        node = null;
+      }
+    }
+    if (!node) return DEFAULT_ACCENT;
+    var attrColor = node.getAttribute ? node.getAttribute('data-color') : '';
+    if (attrColor) return attrColor;
+    if (node.style && node.style.color) return node.style.color;
+    try {
+      var computed = window.getComputedStyle ? window.getComputedStyle(node) : null;
+      if (computed && computed.color) return computed.color;
+    } catch (err) {
+      /* игнорируем */
+    }
+    return DEFAULT_ACCENT;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  разбор результата движка                                           */
+  /* ------------------------------------------------------------------ */
+
+  function parseResult(result) {
+    if (result === true) return { ok: true, reason: '' };
+    if (result === false) return { ok: false, reason: '' };
+    if (result && typeof result === 'object') {
+      var ok = result.ok;
+      if (ok === undefined) ok = result.success;
+      if (ok === undefined) ok = result.allowed;
+      var reason = result.reason || result.message || result.text || '';
+      if (typeof reason !== 'string') reason = '';
+      if (ok === true) return { ok: true, reason: reason };
+      if (ok === false) return { ok: false, reason: reason };
+      if (typeof result.error === 'string' && result.error) {
+        return { ok: false, reason: result.error };
+      }
+    }
+    return null;
+  }
+
+  function looksDisabled(el) {
+    if (!el) return false;
+    if (el.getAttribute && el.getAttribute('aria-disabled') === 'true') return true;
+    if (el.disabled === true) return true;
+    var cls = typeof el.className === 'string' ? el.className : '';
+    return /(^|\s)(is-disabled|is-locked|is-unaffordable|is-poor|disabled|locked)(\s|$)/.test(cls);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  покупки                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function purchaseFeedback(result, el, failMessage) {
+    var info = parseResult(result);
+    if (info && info.ok === false) {
+      fx('toast', info.reason || failMessage, 'error');
+      fx('vibrate', 26);
+      return result;
+    }
+    if (info && info.ok === true) {
+      if (el) fx('pulse', el);
+      fx('vibrate', 10);
+      return result;
+    }
+    if (looksDisabled(el)) {
+      fx('toast', failMessage, 'error');
+      fx('vibrate', 26);
+      return result;
+    }
+    if (el) fx('pulse', el);
+    fx('vibrate', 10);
+    return result;
+  }
+
+  function doBuyDrill(id, el) {
+    var rid = String(id || '');
+    if (!rid) return undefined;
+    var result = callEngine('buyDrill', rid);
+    render();
+    return purchaseFeedback(result, el, 'Не хватает кредитов на бур');
+  }
+
+  function doBuyUpgrade(id, el) {
+    var uid = String(id || '');
+    if (!uid) return undefined;
+    var result = callEngine('buyUpgrade', uid);
+    render();
+    return purchaseFeedback(result, el, 'Не хватает кредитов на улучшение');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  добыча / выбор / продажа                                           */
+  /* ------------------------------------------------------------------ */
+
+  function doMine(el, event) {
+    var button = el || document.getElementById('mine-button');
+    var result = callEngine('mine');
+    render();
+
+    var point = eventPoint(event, button);
+    var gain = mineGainText();
+    if (gain) fx('floatText', gain, point.x, point.y, 'mine');
+    fx('burst', point.x, point.y, accentColor());
+    if (button) fx('pulse', button);
+    fx('vibrate', 12);
+    return result;
+  }
+
+  function doSelect(id, el) {
+    var rid = String(id || '');
+    if (!rid) return undefined;
+    var result = callEngine('select', rid);
+    render();
+    var info = parseResult(result);
+    if (info && info.ok === false) {
+      fx('toast', info.reason || 'Ресурс ещё не открыт', 'error');
+      fx('vibrate', 22);
+      return result;
+    }
+    if (el) fx('pulse', el);
+    fx('vibrate', 8);
+    return result;
+  }
+
+  function doSell(id, el) {
+    var rid = String(id || '');
+    if (!rid) return undefined;
+    var result = callEngine('sell', rid);
+    render();
+    var info = parseResult(result);
+    if (info && info.ok === false) {
+      fx('toast', info.reason || 'Продавать пока нечего', 'error');
+      fx('vibrate', 24);
+      return result;
+    }
+    var point = rectPoint(el);
+    fx('burst', point.x, point.y, '#ffc861');
+    if (el) fx('pulse', el);
+    fx('vibrate', 8);
+    return result;
+  }
+
+  function doSellAll(el) {
+    var result = callEngine('sellAll');
+    render();
+    var info = parseResult(result);
+    if (info && info.ok === false) {
+      fx('toast', info.reason || 'Склад пуст', 'error');
+      fx('vibrate', 24);
+      return result;
+    }
+    fx('toast', 'Склад продан', 'success');
+    if (el) fx('pulse', el);
+    fx('vibrate', 14);
+    return result;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  сброс прогресса (двойное подтверждение)                            */
+  /* ------------------------------------------------------------------ */
+
+  function applyResetLabel() {
+    var btn = document.getElementById('reset-button');
+    if (!btn) return;
+    var cls = String(btn.className || '');
+    if (resetArmed) {
+      if (btn.getAttribute('data-armed') !== '1') {
+        btn.setAttribute('data-armed', '1');
+        btn.setAttribute('data-label-default', (btn.textContent || '').trim() || 'Сбросить прогресс');
+        btn.textContent = 'Подтвердить сброс';
+        if (!/(^|\s)is-armed(\s|$)/.test(cls)) {
+          btn.className = (cls ? cls + ' ' : '') + 'is-armed';
+        }
+      }
+    } else if (btn.getAttribute('data-armed') === '1') {
+      var def = btn.getAttribute('data-label-default') || 'Сбросить прогресс';
+      btn.textContent = def;
+      btn.setAttribute('data-armed', '0');
+      btn.className = String(btn.className || '').replace(/(^|\s)is-armed(\s|$)/g, ' ').replace(/^\s+|\s+$/g, '');
+    }
+  }
+
+  function disarmReset() {
+    resetArmed = false;
+    if (resetTimer) {
+      window.clearTimeout(resetTimer);
+      resetTimer = null;
+    }
+    applyResetLabel();
+  }
+
+  function armReset() {
+    resetArmed = true;
+    if (resetTimer) window.clearTimeout(resetTimer);
+    resetTimer = window.setTimeout(function () {
+      resetTimer = null;
+      disarmReset();
+      fx('toast', 'Сброс отменён', 'info');
+    }, RESET_CONFIRM_MS);
+    applyResetLabel();
+    fx('toast', 'Коснитесь ещё раз, чтобы подтвердить сброс', 'warn');
+    fx('vibrate', 22);
+  }
+
+  function doReset() {
+    if (!resetArmed) {
+      armReset();
+      return { ok: false, pending: true, reason: 'Требуется подтверждение' };
+    }
+    disarmReset();
+    var result = callEngine('hardReset');
+    switchTab('mine');
+    fx('toast', 'Прогресс сброшен', 'info');
+    fx('vibrate', 26);
+    return result;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  вкладки                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function switchTab(name) {
+    var tab = normalizeTab(name);
+    var view = NS.View;
+    if (view && typeof view.setTab === 'function') {
+      try {
+        view.setTab(tab);
+      } catch (err) {
+        reportError(err);
+      }
+    }
+    render();
+    return tab;
+  }
+
+  function handleTab(name) {
+    var tab = switchTab(name);
+    disarmReset();
+    fx('vibrate', 6);
+    return tab;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  публичное действие                                                 */
+  /* ------------------------------------------------------------------ */
+
+  function handleAction(action, dataset, event) {
+    var key = normalize(action);
+    var ds = dataset || {};
+    var el = elementFromEvent(event);
+    var result;
+
+    switch (key) {
+      case 'mine':
+      case 'dig':
+        result = doMine(el || document.getElementById('mine-button'), event);
+        break;
+
+      case 'select':
+        result = doSelect(pick(ds, ['resource', 'resourceId', 'id', 'res', 'type']), el);
+        break;
+
+      case 'sell':
+        result = doSell(pick(ds, ['resource', 'resourceId', 'id', 'res', 'type']), el);
+        break;
+
+      case 'sellall':
+        result = doSellAll(el);
+        break;
+
+      case 'buydrill':
+        result = doBuyDrill(pick(ds, ['resource', 'resourceId', 'drill', 'drillId', 'id', 'res']), el);
+        break;
+
+      case 'buyupgrade':
+        result = doBuyUpgrade(pick(ds, ['upgrade', 'upgradeId', 'id', 'key']), el);
+        break;
+
+      case 'reset':
+        result = doReset();
+        break;
+
+      case 'tab':
+        result = switchTab(pick(ds, ['tab', 'name', 'id', 'target']));
+        break;
+
+      default:
+        result = undefined;
+        break;
+    }
+
+    return result;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  обработчики ввода                                                  */
+  /* ------------------------------------------------------------------ */
+
+  function onPress(event) {
+    var el = closestAttr(event.target, 'data-action');
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    if (normalize(action) !== 'mine') return;
+    lastMineAt = Date.now();
+    handleAction(action, dataOf(el), event);
+  }
+
+  function onClick(event) {
+    if (!event || event.defaultPrevented) return;
+
+    var tabEl = closestAttr(event.target, 'data-tab');
+    if (tabEl) {
+      handleTab(tabEl.getAttribute('data-tab'));
+      return;
+    }
+
+    var el = closestAttr(event.target, 'data-action');
+    if (!el) return;
+
+    var action = el.getAttribute('data-action');
+    if (normalize(action) === 'mine' && (Date.now() - lastMineAt) < MINE_GUARD_MS) {
+      return;
+    }
+    handleAction(action, dataOf(el), event);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  события движка                                                     */
+  /* ------------------------------------------------------------------ */
+
+  function offlineMessage(payload) {
+    if (payload && typeof payload === 'object') {
+      if (typeof payload.message === 'string' && payload.message) return payload.message;
+      if (typeof payload.text === 'string' && payload.text) return payload.text;
+    }
+    if (typeof payload === 'string' && payload) return payload;
+    return 'Буры работали, пока вас не было';
+  }
+
+  function onEngineEvent() {
+    var args = arguments;
+    var type = '';
+    var payload = null;
+
+    if (args.length >= 1) {
+      var first = args[0];
+      if (typeof first === 'string') {
+        type = first;
+        payload = args.length > 1 ? args[1] : null;
+      } else if (first && typeof first === 'object') {
+        type = String(first.type || first.name || first.event || first.kind || '');
+        payload = first;
+      }
+    }
+
+    var key = normalize(type);
+
+    if (key === 'offline' || key === 'offlineprogress' || key === 'welcomeback') {
+      fx('toast', offlineMessage(payload), 'info');
+    } else if (key === 'unlock' || key === 'unlocked' || key === 'resourceunlocked') {
+      fx('toast', 'Открыт новый ресурс', 'success');
+      fx('vibrate', 18);
+    } else if (key === 'reset' || key === 'hardreset' || key === 'progressreset') {
+      disarmReset();
+    }
+
+    queueRender();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  публичный API                                                      */
+  /* ------------------------------------------------------------------ */
+
+  function init() {
+    if (inited) return;
+    inited = true;
+
+    document.addEventListener('click', onClick, false);
+
+    if (window.PointerEvent) {
+      document.addEventListener('pointerdown', onPress, false);
+    } else {
+      document.addEventListener('touchstart', onPress, false);
+    }
+
+    var eng = NS.Engine;
+    if (eng && typeof eng.subscribe === 'function') {
+      try {
+        eng.subscribe(onEngineEvent);
+      } catch (err) {
+        reportError(err);
+      }
+    }
+
+    var view = NS.View;
+    var current = 'mine';
+    if (view && typeof view.getTab === 'function') {
+      try {
+        current = view.getTab() || 'mine';
+      } catch (err) {
+        current = 'mine';
+      }
+    }
+    switchTab(current);
+
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('blur', function () {
+        if (resetArmed) disarmReset();
+      }, false);
+    }
+  }
+
+  Controls.init = init;
+  Controls.switchTab = switchTab;
+  Controls.handleAction = handleAction;
+
+})(window, document);
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var ns = window.AsteroidStation;
+  if (!ns) {
+    return;
+  }
+
+  var Startup = ns.Startup || (ns.Startup = {});
+  var started = false;
+  var subscribed = false;
+
+  function module(name) {
+    var m = ns[name];
+    return (m && typeof m === 'object') ? m : null;
+  }
+
+  function invoke(moduleName, methodName, args) {
+    var m = module(moduleName);
+    if (!m || typeof m[methodName] !== 'function') {
+      return false;
+    }
+    try {
+      m[methodName].apply(m, args || []);
+      return true;
+    } catch (error) {
+      if (window.console && typeof window.console.warn === 'function') {
+        window.console.warn('AsteroidStation.Startup: ' + moduleName + '.' + methodName + ' failed', error);
+      }
+      return false;
+    }
+  }
+
+  function subscribeRenderer() {
+    if (subscribed) {
+      return;
+    }
+    var engine = module('Engine');
+    var view = module('View');
+    if (!engine || typeof engine.subscribe !== 'function' || !view || typeof view.render !== 'function') {
+      return;
+    }
+    try {
+      engine.subscribe(function () {
+        view.render();
+      });
+      subscribed = true;
+    } catch (error) {
+      if (window.console && typeof window.console.warn === 'function') {
+        window.console.warn('AsteroidStation.Startup: Engine.subscribe failed', error);
+      }
+    }
+  }
+
+  function firstPaint() {
+    invoke('View', 'render');
+  }
+
+  Startup.run = function run() {
+    if (started) {
+      return;
+    }
+    started = true;
+
+    // 1. Эффекты: канвас звёздного фона, слои всплывающих чисел и тостов.
+    invoke('FX', 'init');
+
+    // 2. Монтаж интерфейса в существующий DOM (#app).
+    invoke('View', 'mount');
+
+    // 3. Игровой движок: состояние, оффлайн-прогресс, подготовка цикла.
+    invoke('Engine', 'init');
+
+    // 4. Управление: делегирование тапов, действия движка, связывание событий.
+    invoke('Controls', 'init');
+
+    // 5. Подписка отрисовки на события движка (один раз).
+    subscribeRenderer();
+
+    // 6. Старт игрового цикла с автосохранением.
+    invoke('Engine', 'start');
+
+    // 7. Первая отрисовка готового интерфейса.
+    firstPaint();
+  };
+
+  function boot() {
+    Startup.run();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
